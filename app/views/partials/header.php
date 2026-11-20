@@ -15,10 +15,10 @@ $roles = [
 <header class="site-header">
     <div class="wrap header-row">
         <a class="brand" href="<?= View::url('/') ?>" aria-label="Inventario Tecnológico, inicio">
-            <img class="brand-crest" src="<?= View::e(App::config('app.escudo')) ?>" alt="" width="56" height="56">
+            <img class="brand-crest" src="<?= View::asset(App::config('app.escudo')) ?>" alt="" width="56" height="56">
             <span class="brand-text">
-                <span class="brand-name">Inventario Tecnológico</span>
-                <span class="brand-inst">Instituto Superior Tecnológico San Gabriel</span>
+                <span class="brand-name">SAN GABRIEL</span>
+                <span class="brand-inst">Instituto Superior Tecnológico · Inventario</span>
             </span>
         </a>
 

@@ -30,17 +30,18 @@ final class Equipo extends Model
 
     /** Columnas que se escriben desde el formulario de alta y edición. */
     private const COLUMNAS = [
-        'codigo', 'codigo_patrimonial', 'categoria_id', 'area_propietaria_id', 'nombre', 'marca', 'modelo',
-        'numero_serie', 'fecha_adquisicion', 'valor_adquisicion', 'proveedor', 'origen', 'fecha_fin_garantia',
+        'codigo', 'categoria_id', 'area_propietaria_id', 'nombre', 'marca', 'modelo',
+        'numero_serie', 'anio_equipo', 'fecha_adquisicion', 'valor_adquisicion', 'proveedor', 'origen', 'fecha_fin_garantia',
         'observaciones',
     ];
 
     /** Columnas únicas que el formulario revisa antes de guardar. */
-    private const UNICAS = ['codigo', 'codigo_patrimonial', 'numero_serie'];
+    private const UNICAS = ['codigo', 'numero_serie'];
 
     /**
      * Página del listado con filtros.
-     * @param array $f q, categoria, ubicacion, area (ids o null), operativo, inventario (claves de INVENTARIO)
+     * @param array $f q, categoria, ubicacion, area (ids o null), operativo, inventario (claves de INVENTARIO),
+     *                 antiguedad (clave de Antiguedad::NIVELES o '')
      * @return array{filas: array, total: int, pagina: int, paginas: int}
      */
     public function listar(array $f, int $pagina = 1, int $porPagina = 15): array
@@ -50,7 +51,7 @@ final class Equipo extends Model
 
         if ($f['q'] !== '') {
             $likes = [];
-            $buscables = ['e.codigo', 'e.codigo_patrimonial', 'e.numero_serie', 'e.nombre',
+            $buscables = ['e.codigo', 'e.numero_serie', 'e.nombre',
                           "CONCAT_WS(' ', e.marca, e.modelo)"];
             foreach ($buscables as $i => $columna) {
                 $likes[]        = "$columna LIKE :q$i";
@@ -67,6 +68,10 @@ final class Equipo extends Model
         if ($f['operativo'] !== '') {
             $where[]             = 'e.estado_operativo = :operativo';
             $params[':operativo'] = $f['operativo'];
+        }
+        if (($f['antiguedad'] ?? '') !== '') {
+            $where[]               = Antiguedad::sql() . ' = :antiguedad';
+            $params[':antiguedad'] = $f['antiguedad'];
         }
         if ($f['inventario'] === 'vigentes') {
             $where[] = "e.estado_inventario <> 'de_baja'";
@@ -90,8 +95,8 @@ final class Equipo extends Model
         $offset  = ($pagina - 1) * $porPagina;
 
         $filas = $this->fetchAll(
-            "SELECT e.id, e.codigo, e.codigo_patrimonial, e.nombre, e.marca, e.modelo, e.numero_serie,
-                    e.estado_operativo, e.estado_inventario,
+            "SELECT e.id, e.codigo, e.nombre, e.marca, e.modelo, e.numero_serie,
+                    e.estado_operativo, e.estado_inventario, " . Antiguedad::sql() . " AS antiguedad,
                     c.nombre AS categoria, u.nombre AS ubicacion, s.nombre AS sede, ar.nombre AS area,
                     CONCAT(p.nombres, ' ', p.apellidos) AS responsable
              $desde$sqlWhere
@@ -99,15 +104,15 @@ final class Equipo extends Model
             $params
         );
 
-        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas];
+        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas, 'por_pagina' => $porPagina];
     }
 
     /** Equipo con los nombres de su categoría, ubicación, área, responsable actual y quién lo registró. */
     public function porId(int $id): ?array
     {
         return $this->fetchOne(
-            "SELECT e.*,
-                    c.nombre AS categoria, c.prefijo,
+            "SELECT e.*, " . Antiguedad::sql() . " AS antiguedad,
+                    c.nombre AS categoria, c.prefijo, c.vida_util_anios,
                     u.nombre AS ubicacion, u.edificio, u.piso, s.nombre AS sede,
                     ar.nombre AS area_propietaria,
                     a.id AS asignacion_id, a.fecha_entrega, a.persona_id AS responsable_id,
@@ -143,7 +148,7 @@ final class Equipo extends Model
         }
         $in = implode(',', array_fill(0, count($ids), '?'));
         return $this->fetchAll(
-            "SELECT e.id, e.codigo, e.codigo_patrimonial, e.qr_token, e.nombre, e.marca, e.modelo, e.numero_serie,
+            "SELECT e.id, e.codigo, e.qr_token, e.nombre, e.marca, e.modelo, e.numero_serie,
                     c.nombre AS categoria
                FROM equipos e
                JOIN categorias c ON c.id = e.categoria_id
@@ -170,7 +175,7 @@ final class Equipo extends Model
         return $base . str_pad((string) ((int) ($fila['n'] ?? 0) + 1), 4, '0', STR_PAD_LEFT);
     }
 
-    /** true si otro equipo ya usa ese valor en una columna única (codigo, codigo_patrimonial, numero_serie). */
+    /** true si otro equipo ya usa ese valor en una columna única (codigo, numero_serie). */
     public function existe(string $columna, ?string $valor, ?int $exceptoId = null): bool
     {
         if ($valor === null || !in_array($columna, self::UNICAS, true)) {
@@ -238,6 +243,12 @@ final class Equipo extends Model
         );
     }
 
+    /** Guarda si el procesador registrado no admite Windows 11 (lo calcula EspecificacionController). */
+    public function fijarCpuSinWin11(int $id, bool $sinWin11): void
+    {
+        $this->execute('UPDATE equipos SET cpu_sin_win11 = :v WHERE id = :id', [':v' => (int) $sinWin11, ':id' => $id]);
+    }
+
     /** Cambia estado_inventario (en_bodega / activo) tras una entrega, devolución o traslado. */
     public function fijarInventario(int $id, string $estado): void
     {
@@ -303,6 +314,7 @@ final class Equipo extends Model
      * - inventario: todos los equipos por estado_inventario [estado => n]
      * - categoria:  equipos vigentes por categoría [[id, nombre, n], ...] (de mayor a menor)
      * - sede:       equipos vigentes por sede de su ubicación actual (id null = sin ubicación)
+     * - antiguedad: equipos vigentes por nivel de antigüedad [nivel => n] (ver Antiguedad)
      */
     public function conteosDashboard(): array
     {
@@ -330,8 +342,15 @@ final class Equipo extends Model
            GROUP BY s.id, s.nombre
            ORDER BY s.id IS NULL, n DESC, s.nombre"
         );
+        $antiguedad = $this->fetchAll(
+            'SELECT ' . Antiguedad::sql() . " AS clave, COUNT(*) AS n
+               FROM equipos e JOIN categorias c ON c.id = e.categoria_id
+              WHERE $vigente
+           GROUP BY clave"
+        );
 
         return [
+            'antiguedad' => array_map('intval', array_column($antiguedad, 'n', 'clave')),
             'operativo'  => array_map('intval', array_column($operativo, 'n', 'clave')),
             'inventario' => array_map('intval', array_column($inventario, 'n', 'clave')),
             'categoria'  => $categoria,
@@ -372,7 +391,7 @@ final class Equipo extends Model
     public function asignadosA(int $personaId): array
     {
         return $this->fetchAll(
-            "SELECT e.id, e.codigo, e.codigo_patrimonial, e.qr_token, e.nombre,
+            "SELECT e.id, e.codigo, e.qr_token, e.nombre,
                     e.marca, e.modelo, e.numero_serie, e.origen,
                     e.fecha_adquisicion, e.fecha_fin_garantia,
                     e.estado_operativo, e.estado_inventario,

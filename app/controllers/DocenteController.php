@@ -52,24 +52,29 @@ final class DocenteController extends Controller
             'csrf'      => Session::csrfToken(),
             'nav'       => true,
             'estilos'   => ['docente.css', 'archivos.css'],
-            'scripts'   => ['vendor/qrcode.min.js', 'vendor/jsQR.min.js', 'docente.js', 'reporte.js', 'lector-qr.js'],
+            'scripts'   => ['vendor/qrcode.min.js', 'vendor/jsQR.min.js', 'docente.js', 'fotos.js', 'reporte.js', 'lector-qr.js'],
         ]);
     }
 
-    /**
-     * POST /docente/reportar — crea la solicitud de diagnóstico, guarda las fotos y marca el estado del equipo.
-     * Llega desde /docente o desde la página del QR (campo oculto qr = token): los errores vuelven a la página de origen.
-     */
+    /** POST /docente/reportar — reporte desde la página del docente. */
     public function reportar(): void
     {
         $this->requireCsrf();
+        $this->registrarReporte(Auth::user(), null);
+    }
 
-        $usuario   = Auth::user();
+    /**
+     * Crea la solicitud de diagnóstico, guarda las fotos y marca el estado del equipo.
+     * Lo usan /docente/reportar y POST /q/{token}/reportar (QrController); los errores vuelven a la página de origen.
+     * @param array   $usuario  id y persona_id de quien reporta (sesión o dispositivo recordado)
+     * @param ?string $token    qr_token si llega desde la página del QR
+     */
+    public function registrarReporte(array $usuario, ?string $token): never
+    {
         $equipoId  = filter_var($_POST['equipo'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $problema  = trim((string) ($_POST['problema'] ?? ''));
         $uso       = (string) ($_POST['uso'] ?? '');
-        $token     = (string) ($_POST['qr'] ?? '');
-        $desdeQr   = QrController::tokenValido($token);
+        $desdeQr   = $token !== null;
         $volver    = $desdeQr ? "/q/$token/reportar" : '/docente#reportar';
         $old       = ['equipo' => $equipoId ?: '', 'problema' => $problema, 'uso' => $uso];
 
@@ -82,7 +87,7 @@ final class DocenteController extends Controller
         }
         $largo = mb_strlen($problema);
         if ($largo < self::PROBLEMA_MIN) {
-            $errores['problema'] = 'Cuéntanos qué ocurre (al menos ' . self::PROBLEMA_MIN . ' caracteres).';
+            $errores['problema'] = 'Describe la falla (mínimo ' . self::PROBLEMA_MIN . ' caracteres).';
         } elseif ($largo > self::PROBLEMA_MAX) {
             $errores['problema'] = 'La descripción no puede pasar de ' . self::PROBLEMA_MAX . ' caracteres.';
         }
@@ -123,6 +128,7 @@ final class DocenteController extends Controller
             $mantId = $mant->transaccion(function () use ($mant, $equipo, $problema, $uso, $usuario, $listas, &$guardadas) {
                 $id = $mant->reportarFalla((int) $equipo['id'], $problema, $usuario['id']);
                 (new Equipo())->marcarFalla((int) $equipo['id'], $uso);
+                (new Notificacion())->reporteFalla($id, $equipo['codigo'], $equipo['nombre'], $problema, $usuario['persona_id']);
 
                 $archivo = new Archivo();
                 foreach ($listas as [$foto, $datos]) {
@@ -145,7 +151,7 @@ final class DocenteController extends Controller
             (new Auditoria())->registrar($usuario['id'], 'mantenimientos', $mantId, 'crear', [
                 'origen' => $desdeQr ? 'reporte_docente_qr' : 'reporte_docente',
                 'equipo' => $equipo['codigo'], 'uso' => $uso, 'fotos' => count($listas),
-            ]);
+            ] + (!empty($usuario['dispositivo_id']) ? ['acceso' => 'Dispositivo recordado'] : []));
         } catch (Throwable $e) {
             // Si algo falló, no deja fotos sueltas en el disco
             foreach ($guardadas as $ruta) {
@@ -162,8 +168,7 @@ final class DocenteController extends Controller
             $comoQueda = 'y la sumamos a su mantenimiento en curso';
         }
         $conFotos = $listas ? ' con ' . Formato::plural(count($listas), 'foto', 'fotos') : '';
-        Session::flash('reporte_ok', "Registramos la falla de {$equipo['codigo']}$conFotos $comoQueda. "
-            . 'Soporte TI revisará tu solicitud de diagnóstico.');
+        Session::flash('reporte_ok', "Registramos la falla de {$equipo['codigo']}$conFotos $comoQueda.");
         $this->redirect($desdeQr ? "/q/$token" : '/docente#reportar');
     }
 

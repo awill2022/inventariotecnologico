@@ -141,6 +141,12 @@ final class Formato
         return mb_strimwidth($texto, 0, $max, '…');
     }
 
+    /** "1 año" / "6 años" (columna de vida útil del catálogo de categorías). */
+    public static function anios(?string $valor): string
+    {
+        return $valor === null || $valor === '' ? '' : self::plural((int) $valor, 'año', 'años');
+    }
+
     /** "1 equipo" / "3 equipos" */
     public static function plural(int $n, string $singular, string $plural): string
     {

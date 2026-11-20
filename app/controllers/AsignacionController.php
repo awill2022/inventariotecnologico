@@ -17,6 +17,8 @@ final class AsignacionController extends Controller
     public const GESTIONAR = ['administrador', 'inventario'];
 
     private const POR_PAGINA = 15;
+    /** Fotos del estado que caben en el acta (las del formulario y las que se suban después en Adjuntos). */
+    private const MAX_FOTOS_ACTA = 6;
 
     /** GET /asignaciones */
     public function index(): void
@@ -51,7 +53,7 @@ final class AsignacionController extends Controller
                 $this->redirect("/equipos/$equipoId");
             }
             if ($equipo['estado_operativo'] === 'con_fallas') {
-                $aviso = "{$equipo['codigo']} tiene fallas reportadas. Se puede entregar, pero quedará anotado en el estado de entrega.";
+                $aviso = "{$equipo['codigo']} tiene fallas reportadas: se anotarán en el estado de entrega.";
             }
         }
         if ($personaId) {
@@ -63,10 +65,10 @@ final class AsignacionController extends Controller
         }
 
         $this->formulario('/asignaciones', 'Entregar un equipo',
-            'Registra a quién se entrega y dónde lo usará. El equipo queda «En uso» y a cargo de esa persona.',
+            'El equipo queda «En uso» a cargo de la persona.',
             'Registrar entrega', $this->camposEntrega($equipoId),
             ['equipo_id' => $equipoId, 'persona_id' => $personaId, 'fecha_entrega' => date('Y-m-d H:i')],
-            $volver, $aviso);
+            $volver, $aviso, self::campoFotos(Session::flash('fotos_error')));
     }
 
     /** POST /asignaciones */
@@ -90,8 +92,17 @@ final class AsignacionController extends Controller
             && $datos['fecha_entrega'] < $ultima) {
             $errores['fecha_entrega'] = 'El equipo tiene un registro del ' . Formato::fechaHora($ultima) . ': la entrega no puede ser anterior.';
         }
-        if ($errores) {
-            $this->volverAlFormulario($form, $datos, $errores);
+        // Fotos del estado del equipo: opcionales, van impresas en el acta
+        [$fotos, $errorFotos] = self::fotosEnviadas();
+        if ($errores || $errorFotos) {
+            // El navegador no conserva los archivos elegidos: hay que volver a adjuntarlos
+            if ($fotos && !$errorFotos) {
+                $errorFotos = 'Vuelve a adjuntar las fotos antes de registrar la entrega.';
+            }
+            if ($errorFotos) {
+                Session::flash('fotos_error', $errorFotos);
+            }
+            $this->volverAlFormulario($form, $datos, $errores ?: ['fotos' => $errorFotos]);
         }
 
         $persona   = (new Persona())->ficha($datos['persona_id']);
@@ -101,9 +112,10 @@ final class AsignacionController extends Controller
             $estadoEntrega = "Con fallas reportadas. $estadoEntrega";
         }
 
-        $modelo = new Asignacion();
+        $modelo    = new Asignacion();
+        $guardadas = [];
         try {
-            $id = $modelo->transaccion(function () use ($modelo, $datos, $persona, $usuarioId, $estadoEntrega) {
+            $id = $modelo->transaccion(function () use ($modelo, $datos, $persona, $usuarioId, $estadoEntrega, $fotos, &$guardadas) {
                 $equipos = new Equipo();
                 $actual  = $equipos->bloquear($datos['equipo_id']);
                 if ($motivo = self::motivoNoEntregable($actual + ['responsable' => null])) {
@@ -132,22 +144,45 @@ final class AsignacionController extends Controller
                         'cambios' => ['estado_inventario' => [$actual['estado_inventario'], 'activo']],
                     ]);
                 }
+
+                $archivo = new Archivo();
+                foreach ($fotos as [$foto, $info]) {
+                    $ruta        = Subida::guardar($foto, $info['ext']);
+                    $guardadas[] = $ruta;
+                    $archivoId   = $archivo->crear([
+                        'equipo_id'       => $datos['equipo_id'],
+                        'asignacion_id'   => $id,
+                        'clase'           => 'fotografia',
+                        'tipo'            => 'foto_entrega',
+                        'nombre_original' => $info['nombre'],
+                        'ruta_archivo'    => $ruta,
+                        'mime_type'       => $info['mime'],
+                        'tamano_bytes'    => $info['tamano'],
+                        'subido_por'      => $usuarioId,
+                    ]);
+                    $auditoria->registrar($usuarioId, 'archivos', $archivoId, 'crear', [
+                        'asignacion_id' => $id, 'nombre' => $info['nombre'], 'tipo' => 'foto_entrega', 'bytes' => $info['tamano'],
+                    ]);
+                }
                 return $id;
             });
         } catch (DomainException $e) {
+            self::borrarArchivos($guardadas);
             Session::flash('error', $e->getMessage());
             $this->volverAlFormulario($form, $datos, []);
-        } catch (PDOException $e) {
+        } catch (PDOException | RuntimeException $e) {
+            // Si algo falló, no deja fotos sueltas en el disco
+            self::borrarArchivos($guardadas);
             error_log('[asignaciones.crear] ' . $e->getMessage());
             // El índice único uq_asignacion_abierta frena dos entregas abiertas del mismo equipo
-            Session::flash('error', self::esDuplicado($e)
+            Session::flash('error', $e instanceof PDOException && self::esDuplicado($e)
                 ? "{$equipo['codigo']} se acaba de entregar a otra persona. Revisa su ficha antes de volver a intentarlo."
                 : 'No pudimos registrar la entrega. Inténtalo de nuevo en unos minutos.');
             $this->volverAlFormulario($form, $datos, []);
         }
 
-        Session::flash('ok', "Se entregó {$equipo['codigo']} a {$persona['nombre']}. Imprime el acta para firmarla y luego súbela escaneada en «Adjuntos».");
-        $this->redirect($volver === '/asignaciones' ? "/equipos/{$equipo['id']}" : $volver);
+        Session::flash('ok', "Se entregó {$equipo['codigo']} a {$persona['nombre']}. Imprime el acta y sube la firmada en «Adjuntos».");
+        $this->redirect(str_starts_with($volver, '/asignaciones') ? "/equipos/{$equipo['id']}" : $volver);
     }
 
     /** GET /asignaciones/{id}/devolucion */
@@ -156,8 +191,7 @@ final class AsignacionController extends Controller
         $a = $this->cargarAbierta($id);
 
         $this->formulario("/asignaciones/$id/devolucion", "Devolución de {$a['codigo']}",
-            "{$a['persona']} devuelve «{$a['equipo']}», entregado el " . Formato::fechaHora($a['fecha_entrega'])
-            . '. Si vuelve a una bodega queda «En bodega»; si vuelve con fallas, cambia su estado operativo.',
+            "{$a['persona']} · «{$a['equipo']}», entregado el " . Formato::fechaHora($a['fecha_entrega']) . '.',
             'Registrar devolución', $this->camposDevolucion($a),
             ['fecha_devolucion' => date('Y-m-d H:i'), 'estado' => 'bueno', 'destino_id' => (new Ubicacion())->bodegaPrincipal()],
             $this->volver("/equipos/{$a['equipo_id']}"), null);
@@ -248,17 +282,25 @@ final class AsignacionController extends Controller
             'a'                => $a,
             'numero'           => self::numeroActa($id),
             'especificaciones' => (new Especificacion())->deEquipo((int) $a['equipo_id']),
+            'fotos'            => self::fotosDelActa($id),
             'volver'           => $this->volver("/equipos/{$a['equipo_id']}"),
             'estilos'          => ['acta.css'],
         ], 'impresion');
     }
 
+    /** Fotos del estado de entrega, de la más antigua a la más reciente (las del formulario primero). */
+    private static function fotosDelActa(int $id): array
+    {
+        $fotos = array_filter((new Archivo())->de('asignacion_id', $id), fn ($f) => $f['tipo'] === 'foto_entrega');
+        return array_slice(array_reverse(array_values($fotos)), 0, self::MAX_FOTOS_ACTA);
+    }
+
     // ------------------------------------------------------------------
 
-    /** "ACT-000042" */
+    /** "ACT-TIC-00042": acta de la Unidad de Inventario Tecnológico con el número de la entrega. */
     public static function numeroActa(int $id): string
     {
-        return 'ACT-' . str_pad((string) $id, 6, '0', STR_PAD_LEFT);
+        return 'ACT-TIC-' . str_pad((string) $id, 5, '0', STR_PAD_LEFT);
     }
 
     /** Motivo por el que no se puede entregar el equipo, o null si se puede. */
@@ -271,7 +313,7 @@ final class AsignacionController extends Controller
                 "{$e['codigo']} ya está entregado" . (!empty($e['responsable']) ? " a {$e['responsable']}" : '')
                 . '. Primero registra su devolución.',
             !in_array($e['estado_operativo'], Equipo::ENTREGABLES, true) =>
-                "{$e['codigo']} está «" . Equipo::OPERATIVOS[$e['estado_operativo']] . '»: no se puede entregar hasta que el técnico lo deje operativo.',
+                "{$e['codigo']} está «" . Equipo::OPERATIVOS[$e['estado_operativo']] . '»: no se puede entregar hasta que esté operativo.',
             default => null,
         };
     }
@@ -281,17 +323,17 @@ final class AsignacionController extends Controller
         return [
             ['nombre' => 'equipo_id', 'etiqueta' => 'Equipo', 'tipo' => 'select', 'requerido' => true, 'entero' => true,
              'opciones' => (new Equipo())->opciones(true),
-             'ayuda' => 'Solo aparecen los equipos libres, operativos o con fallas.'],
+             'ayuda' => 'Solo equipos libres, operativos o con fallas.'],
             ['nombre' => 'persona_id', 'etiqueta' => 'Se entrega a', 'tipo' => 'select', 'requerido' => true, 'entero' => true,
              'opciones' => (new Persona())->opcionesActivas()],
             ['nombre' => 'ubicacion_entrega_id', 'etiqueta' => 'Dónde lo usará', 'tipo' => 'select', 'requerido' => true,
              'entero' => true, 'opciones' => (new Ubicacion())->opcionesConSede(),
-             'ayuda' => 'Si es distinta de la ubicación actual, el traslado se registra solo.'],
+             'ayuda' => 'Si cambia la ubicación, se registra un traslado.'],
             ['nombre' => 'fecha_entrega', 'etiqueta' => 'Fecha y hora de entrega', 'tipo' => 'fechahora', 'requerido' => true,
              'max_valor' => date('Y-m-d H:i')],
             ['nombre' => 'estado_entrega', 'etiqueta' => 'Estado en que se entrega', 'tipo' => 'textarea', 'requerido' => true,
              'min' => 3, 'max' => 500,
-             'ayuda' => 'Estado físico y accesorios: cargador, cable HDMI, control, maletín…'],
+             'placeholder' => 'Buen estado, con cargador, cable HDMI y maletín'],
             ['nombre' => 'observaciones', 'etiqueta' => 'Observaciones', 'tipo' => 'textarea', 'max' => 1000],
         ];
     }
@@ -304,12 +346,11 @@ final class AsignacionController extends Controller
              'min_valor' => max($a['fecha_entrega'], (string) $ultima), 'max_valor' => date('Y-m-d H:i')],
             ['nombre' => 'estado', 'etiqueta' => 'Cómo vuelve el equipo', 'tipo' => 'select', 'requerido' => true,
              'opciones' => array_map(fn ($d) => $d[0], Asignacion::DEVOLUCION),
-             'ayuda' => 'Con fallas o sin funcionar, el equipo queda marcado para que el técnico lo revise.'],
+             'ayuda' => 'Con fallas o sin funcionar, pasa a revisión técnica.'],
             ['nombre' => 'nota', 'etiqueta' => 'Nota', 'tipo' => 'textarea', 'max' => 400,
-             'ayuda' => 'Obligatoria si vuelve con fallas o no funciona: describe qué tiene y qué accesorios faltan.'],
+             'ayuda' => 'Obligatoria si vuelve con fallas o no funciona.'],
             ['nombre' => 'destino_id', 'etiqueta' => 'A dónde vuelve', 'tipo' => 'select', 'requerido' => true, 'entero' => true,
-             'opciones' => (new Ubicacion())->opcionesConSede(),
-             'ayuda' => 'Las bodegas aparecen primero.'],
+             'opciones' => (new Ubicacion())->opcionesConSede()],
         ];
     }
 
@@ -324,9 +365,61 @@ final class AsignacionController extends Controller
         return $a;
     }
 
+    /**
+     * Fotos elegidas en el formulario de entrega, ya validadas: [[archivo, datos de Subida::validar()], ...]
+     * y el mensaje de error (o null).
+     */
+    private static function fotosEnviadas(): array
+    {
+        $fotos  = Subida::lista('fotos');
+        $maximo = self::maxFotos();
+        if (count($fotos) > $maximo) {
+            return [$fotos, 'Puedes adjuntar hasta ' . Formato::plural($maximo, 'foto', 'fotos') . '.'];
+        }
+        $listas = [];
+        foreach ($fotos as $foto) {
+            $info = Subida::validar($foto, Subida::FOTOS);
+            if ($info['error']) {
+                return [$fotos, $info['error']];
+            }
+            $listas[] = [$foto, $info];
+        }
+        return [$listas, null];
+    }
+
+    private static function borrarArchivos(array $rutas): void
+    {
+        foreach ($rutas as $ruta) {
+            Subida::borrar($ruta);
+        }
+    }
+
+    /** Cuántas fotos del estado se pueden subir al entregar (config archivos.fotos_entrega). */
+    private static function maxFotos(): int
+    {
+        return max(1, (int) App::config('archivos.fotos_entrega', 3));
+    }
+
+    /** Bloque de fotos del formulario de entrega (partials/campo_fotos.php). */
+    private static function campoFotos(?string $error): array
+    {
+        $maximo = self::maxFotos();
+        return [
+            'nombre'   => 'fotos',
+            'id'       => 'fotos',
+            'leyenda'  => 'Fotos del estado del equipo',
+            'ayuda'    => 'Se imprimen en el acta.',
+            'max'      => $maximo,
+            'maxBytes' => (int) App::config('archivos.max_foto'),
+            'alt'      => 'Foto %n del estado del equipo',
+            'error'    => $error,
+        ];
+    }
+
     /** Formulario de una sola sección (vista genérica de catálogos). */
     private function formulario(string $accion, string $encabezado, string $intro, string $boton,
-                                array $campos, array $valores, string $volver, ?string $aviso): void
+                                array $campos, array $valores, string $volver, ?string $aviso,
+                                ?array $fotosCampo = null): void
     {
         $this->view('catalogos/form', [
             'titulo'     => $encabezado,
@@ -342,7 +435,9 @@ final class AsignacionController extends Controller
             'valores'    => Session::flash('form_old') ?? $valores,
             'errores'    => Session::flash('form_errores') ?? [],
             'csrf'       => Session::csrfToken(),
-            'scripts'    => ['panel.js'],
+            'fotosCampo' => $fotosCampo,
+            'estilos'    => $fotosCampo ? ['archivos.css'] : [],
+            'scripts'    => $fotosCampo ? ['panel.js', 'fotos.js'] : ['panel.js'],
         ], 'panel');
     }
 
@@ -350,7 +445,8 @@ final class AsignacionController extends Controller
     private function volver(string $porDefecto): string
     {
         $v = $_POST['volver'] ?? $_GET['volver'] ?? '';
-        return is_string($v) && preg_match('#^/(equipos|personas)/\d+$|^/asignaciones$#', $v) ? $v : $porDefecto;
+        // El listado vuelve con su búsqueda y pestaña (Navegacion::valida descarta rutas externas)
+        return is_string($v) && Navegacion::valida($v) && preg_match('#^/(equipos|personas)/\d+$|^/asignaciones(\?|$)#', $v) ? $v : $porDefecto;
     }
 
     private static function textoVolver(string $ruta): string

@@ -1,0 +1,202 @@
+/* =====================================================================
+   reportes.css — Módulo Reportes (Sprint 8).
+   1) Página del panel para elegir el reporte (mobile first).
+   2) Hojas A4 (hoja de vida, reporte general): se apoyan en
+      acta.css (banda navy, secciones, firmas, pie) y suman cifras, tablas
+      compactas y la línea de tiempo. Cifras primero, detalle corto.
+   ===================================================================== */
+
+/* ---------- 1) Página de reportes ---------- */
+.reportes { display: grid; gap: var(--s-5); margin-top: var(--s-5); }
+
+.reporte-opcion { display: grid; gap: var(--s-5); align-content: start; }
+.reporte-opcion-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+.reporte-opcion-head > .icon {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: var(--radius);
+  background: var(--gold-50);
+  color: var(--gold-700);
+}
+.reporte-opcion-head .section-note { margin-top: var(--s-1); }
+
+.reporte-form { display: grid; gap: var(--s-4); }
+.reporte-form .btn { width: 100%; }
+.reporte-campos { display: grid; gap: var(--s-4); margin: 0; padding: 0; border: 0; min-width: 0; }
+.reporte-campos > legend { font-weight: 700; color: var(--ink); padding: 0; margin-bottom: var(--s-2); }
+.reporte-campos--periodo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.reporte-campos--periodo > legend { grid-column: 1 / -1; }
+.reporte-acciones { display: grid; gap: var(--s-3); }
+
+@media (min-width: 720px) {
+  .reportes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reporte-opcion--ancha { grid-column: 1 / -1; }
+  .reporte-form { align-content: space-between; height: 100%; }
+  .reporte-form .btn { width: auto; justify-self: start; }
+  .reporte-form--general { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: end; column-gap: var(--s-5); }
+  .reporte-form--general .reporte-campos:first-of-type { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .reporte-form--general .reporte-acciones,
+  .reporte-form--general > .field-help { grid-column: 1 / -1; }
+  .reporte-acciones { display: flex; flex-wrap: wrap; }
+}
+
+/* ---------- 2) Hojas A4 ---------- */
+.hoja-intro .section-note a { font-weight: 600; }
+.hoja-intro .notice { margin-top: var(--s-3); }
+
+.reporte { gap: 4mm; }
+.reporte .acta-titulo { text-align: left; }
+
+/* Cabecera de la hoja de vida: QR a la izquierda, nombre y estados a la derecha */
+.rep-cabecera { display: grid; grid-template-columns: 26mm minmax(0, 1fr); gap: 5mm; align-items: center; }
+.rep-qr { width: 26mm; height: 26mm; }
+.rep-qr svg { display: block; width: 100%; height: 100%; }
+.rep-id { display: grid; gap: 1.5mm; min-width: 0; }
+.rep-nombre { font: 700 5.4mm/1.2 var(--serif); color: var(--navy); }
+.rep-modelo { color: var(--ink-2); }
+.rep-baja { color: var(--bad); font-weight: 600; }
+
+/* Estados en texto con un punto de color: se leen igual impresos en blanco y negro */
+.rep-estados { display: flex; flex-wrap: wrap; gap: 1mm 4mm; }
+.rep-estado { display: inline-flex; align-items: center; gap: 1.5mm; font-weight: 600; white-space: nowrap; }
+.rep-estado::before {
+  content: "";
+  width: 2.2mm;
+  height: 2.2mm;
+  border-radius: 50%;
+  background: currentColor;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.rep-estado--ok { color: var(--ok); }
+.rep-estado--warn { color: var(--warn); }
+.rep-estado--maint { color: var(--maint); }
+.rep-estado--bad { color: var(--bad); }
+.rep-estado--muted { color: var(--ink-2); }
+.rep-estado--edad-nuevo { color: var(--ok); }
+.rep-estado--edad-seminuevo { color: var(--maint); }
+.rep-estado--edad-en-uso { color: var(--warn); }
+.rep-estado--edad-por-renovar { color: var(--bad); }
+.rep-estado--edad-sin-datos { color: var(--ink-2); }
+
+.rep-nota { color: var(--ink-2); font-size: 3.1mm; text-wrap: pretty; }
+.rep-vacio { color: var(--ink-2); font-style: italic; }
+.rep-h3-nota { float: right; font-weight: 600; color: var(--ink-2); letter-spacing: 0.04em; text-transform: none; }
+
+/* Cifras: número grande y rótulo corto */
+.rep-cifras { display: grid; gap: 2mm; margin: 0; padding: 0; list-style: none; }
+.rep-cifras--6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.rep-cifras--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rep-cifras li {
+  display: grid;
+  gap: 0.5mm;
+  align-content: start;
+  padding: 2mm 2.5mm;
+  background: var(--ground);
+  border-top: 0.6mm solid var(--navy);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.rep-cifras strong { font: 700 5mm/1.1 var(--sans); color: var(--navy); font-variant-numeric: tabular-nums; }
+.rep-cifras span { font-size: 2.9mm; line-height: 1.25; color: var(--ink-2); }
+.rep-cifras .rep-cifra--warn { border-top-color: var(--warn); }
+.rep-cifras .rep-cifra--warn strong { color: var(--warn); }
+.rep-cifras .rep-cifra--bad { border-top-color: var(--bad); }
+.rep-cifras .rep-cifra--bad strong { color: var(--bad); }
+
+/* Tablas compactas */
+.rep-tabla { width: 100%; border-collapse: collapse; font-size: 3.1mm; }
+.rep-tabla caption { text-align: left; font-weight: 700; color: var(--navy); padding: 1mm 0; }
+.rep-tabla th, .rep-tabla td { padding: 1.2mm 1.5mm; border-bottom: 0.25mm solid var(--line); text-align: left; vertical-align: top; }
+.rep-tabla thead th {
+  font: 700 2.7mm/1.2 var(--sans);
+  color: var(--ink-2);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-bottom: 0.4mm solid var(--navy);
+}
+.rep-tabla tbody th { font-weight: 600; }
+.rep-tabla tfoot th, .rep-tabla tfoot td { border-bottom: 0; border-top: 0.4mm solid var(--navy); text-align: right; }
+.rep-tabla tr { break-inside: avoid; }
+.rep-tabla--cifras td, .rep-tabla--cifras thead th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.rep-num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rep-cero { color: var(--line); }
+.rep-codigo { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Línea de tiempo de la hoja de vida */
+.rep-linea { display: grid; margin: 0; padding: 0; list-style: none; }
+.rep-linea li {
+  display: grid;
+  grid-template-columns: 28mm 26mm minmax(0, 1fr);
+  gap: 3mm;
+  padding: 1.6mm 0;
+  border-bottom: 0.25mm solid var(--line-2);
+  break-inside: avoid;
+}
+.rep-linea-fecha { color: var(--ink-2); font-size: 3.1mm; font-variant-numeric: tabular-nums; }
+.rep-linea-tipo {
+  align-self: start;
+  justify-self: start;
+  padding: 0.3mm 1.6mm;
+  border: 0.25mm solid currentColor;
+  border-radius: 1mm;
+  font: 700 2.5mm/1.4 var(--sans);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.rep-linea-tipo--navy { color: var(--navy); }
+.rep-linea-tipo--ok { color: var(--ok); }
+.rep-linea-tipo--warn { color: var(--warn); }
+.rep-linea-tipo--maint { color: var(--maint); }
+.rep-linea-tipo--bad { color: var(--bad); }
+.rep-linea-tipo--muted { color: var(--ink-2); }
+.rep-linea-texto { display: grid; gap: 0.5mm; min-width: 0; }
+.rep-linea-texto strong { font-weight: 600; overflow-wrap: anywhere; }
+.rep-linea-texto span { color: var(--ink-2); font-size: 3.1mm; overflow-wrap: anywhere; }
+
+/* Reporte general */
+.rep-encabezado { display: grid; gap: 1.5mm; }
+.rep-alcance { display: flex; flex-wrap: wrap; gap: 1mm 6mm; color: var(--ink-2); }
+.rep-alcance strong { color: var(--ink); }
+
+.rep-atencion { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3mm; }
+.rep-bloque {
+  display: grid;
+  gap: 1mm;
+  align-content: start;
+  padding: 2.5mm 3mm;
+  border: 0.25mm solid var(--line);
+  border-left: 1mm solid var(--line);
+  break-inside: avoid;
+}
+.rep-bloque--alerta { border-left-color: var(--gold); }
+.rep-bloque-titulo { font-weight: 600; }
+.rep-bloque-titulo strong { font-size: 4mm; color: var(--navy); margin-right: 1mm; font-variant-numeric: tabular-nums; }
+.rep-bloque-nota { color: var(--ink-2); font-size: 2.8mm; }
+.rep-bloque ul { display: grid; gap: 0.6mm; margin: 1mm 0 0; padding: 0; list-style: none; font-size: 3mm; }
+.rep-bloque li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2mm; align-items: baseline; }
+.rep-bloque-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rep-bloque-dato { color: var(--ink-2); white-space: nowrap; }
+.rep-bloque-mas { color: var(--ink-2); font-size: 2.8mm; font-style: italic; }
+
+/* En celular la hoja se lee como una página normal */
+@media (max-width: 640px) {
+  .rep-cabecera { grid-template-columns: 22mm minmax(0, 1fr); gap: var(--s-3); }
+  .rep-qr { width: 22mm; height: 22mm; }
+  .rep-cifras--6, .rep-cifras--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rep-cifras strong { font-size: 1.25rem; }
+  .rep-cifras span, .rep-nota, .rep-linea-fecha, .rep-linea-texto span { font-size: 0.8125rem; }
+  .rep-linea li { grid-template-columns: auto minmax(0, 1fr); gap: var(--s-1) var(--s-3); }
+  .rep-linea-texto { grid-column: 1 / -1; }
+  .rep-atencion { grid-template-columns: minmax(0, 1fr); }
+  .rep-tabla { font-size: 0.8125rem; display: block; overflow-x: auto; }
+  .rep-h3-nota { float: none; display: block; }
+}
+
+@media print {
+  .reporte { gap: 3.5mm; }
+  /* El reporte general pasa "Requiere atención" a la segunda hoja si no cabe entera */
+  .rep-salto { break-inside: auto; }
+  .rep-tabla thead { display: table-header-group; }
+}

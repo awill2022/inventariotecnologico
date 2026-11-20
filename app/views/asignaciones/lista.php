@@ -11,12 +11,13 @@ $activos = array_filter([
     'q'      => $filtros['q'],
     'estado' => $filtros['estado'] === 'abiertas' ? '' : $filtros['estado'],
 ], fn ($v) => $v !== '');
-$volverAqui = rawurlencode($ruta);
+// Las devoluciones vuelven al listado con su búsqueda y pestaña
+$volverAqui = rawurlencode(Navegacion::aqui());
 ?>
 <div class="page-head">
     <div>
         <h1 class="section-title">Asignaciones</h1>
-        <p class="section-note">Equipos entregados a cada persona, con su fecha de entrega y de devolución.</p>
+        <p class="section-note">Entregas y devoluciones de equipos.</p>
     </div>
     <?php if ($puedeGestionar): ?>
         <a class="btn btn-primary" href="<?= View::url('/asignaciones/nueva') ?>">
@@ -64,7 +65,6 @@ $volverAqui = rawurlencode($ruta);
                 <p>Prueba con otra palabra o <a href="<?= View::url($ruta) ?>">mira los equipos entregados</a>.</p>
             <?php elseif ($filtros['estado'] === 'abiertas'): ?>
                 <p class="empty-title">Ningún equipo está entregado en este momento.</p>
-                <?php if ($puedeGestionar): ?><p>Usa «Entregar un equipo» para registrar la primera entrega.</p><?php endif; ?>
             <?php else: ?>
                 <p class="empty-title">Todavía no hay devoluciones registradas.</p>
             <?php endif; ?>
@@ -85,16 +85,16 @@ $volverAqui = rawurlencode($ruta);
                     <th scope="col" class="acciones-col">Acciones</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody data-carga-lista>
                 <?php foreach ($filas as $f): ?>
                     <?php $abierta = $f['fecha_devolucion'] === null; ?>
                     <tr>
                         <th scope="row" class="principal">
-                            <a href="<?= View::url("/equipos/{$f['equipo_id']}") ?>"><?= View::e($f['codigo']) ?></a>
+                            <a href="<?= View::url(Navegacion::desde("/equipos/{$f['equipo_id']}")) ?>"><?= View::e($f['codigo']) ?></a>
                             <span class="sub"><?= View::e($f['equipo']) ?></span>
                         </th>
                         <td data-label="Persona">
-                            <a href="<?= View::url("/personas/{$f['persona_id']}") ?>"><?= View::e($f['persona']) ?></a>
+                            <a href="<?= View::url(Navegacion::desde("/personas/{$f['persona_id']}")) ?>"><?= View::e($f['persona']) ?></a>
                             <?php if ($f['ubicacion_entrega']): ?><span class="sub"><?= View::e($f['ubicacion_entrega']) ?></span><?php endif; ?>
                         </td>
                         <td data-label="Entregado">
@@ -112,14 +112,14 @@ $volverAqui = rawurlencode($ruta);
                             <?php if ($abierta && $puedeGestionar): ?>
                                 <a class="btn-link" href="<?= View::url("/asignaciones/{$f['id']}/devolucion?volver=$volverAqui") ?>">
                                     <svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg>
-                                    Registrar devolución<span class="sr-only"> de <?= View::e($f['codigo']) ?></span>
+                                    Devolución<span class="sr-only"> de <?= View::e($f['codigo']) ?></span>
                                 </a>
                             <?php endif; ?>
                             <a class="btn-link" href="<?= View::url("/asignaciones/{$f['id']}/acta") ?>" target="_blank">
                                 <svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg>
                                 Acta<span class="sr-only"> de <?= View::e($f['codigo']) ?> (se abre en otra pestaña)</span>
                             </a>
-                            <a class="btn-link" href="<?= View::url("/asignaciones/{$f['id']}/adjuntos") ?>">
+                            <a class="btn-link" href="<?= View::url(Navegacion::desde("/asignaciones/{$f['id']}/adjuntos")) ?>">
                                 <svg class="icon" aria-hidden="true"><use href="#i-paperclip"/></svg>
                                 Adjuntos<?= (int) $f['adjuntos'] ? ' (' . (int) $f['adjuntos'] . ')' : '' ?><span class="sr-only"> de <?= View::e($f['codigo']) ?></span>
                             </a>

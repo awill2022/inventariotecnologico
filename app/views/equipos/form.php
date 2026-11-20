@@ -19,9 +19,8 @@ $volver = $id ? "/equipos/$id" : '/equipos';
     <div>
         <h1 class="section-title"><?= $id ? 'Editar ' . View::e($equipo['codigo']) : 'Nuevo equipo' ?></h1>
         <?php if (!$id): ?>
-            <p class="section-note">El equipo queda registrado en bodega hasta que se entregue a una persona.</p>
+            <p class="section-note">Queda en bodega hasta su entrega.</p>
         <?php endif; ?>
-        <p class="section-note">Los campos marcados con <span class="req" aria-hidden="true">*</span> son obligatorios.</p>
     </div>
 </div>
 
@@ -38,9 +37,9 @@ $volver = $id ? "/equipos/$id" : '/equipos';
       novalidate data-form-validar>
     <input type="hidden" name="_csrf" value="<?= View::e($csrf) ?>">
 
-    <?php foreach ($grupos as $titulo => $campos): ?>
+    <?php foreach ($grupos as $grupoTitulo => $campos): ?>
         <fieldset class="form-grupo">
-            <legend><?= View::e($titulo) ?></legend>
+            <legend><?= View::e($grupoTitulo) ?></legend>
             <div class="form-grupo-campos">
                 <?php require APP_PATH . '/views/partials/campos.php'; ?>
             </div>

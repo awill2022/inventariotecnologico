@@ -21,7 +21,7 @@ $hoy       = date('Y-m-d');
 <div class="page-head">
     <div>
         <h1 class="section-title">Auditoría</h1>
-        <p class="section-note">Quién hizo cada alta, cambio, cierre y baja en el sistema, y cuándo.</p>
+        <p class="section-note">Altas, cambios, cierres y bajas: quién y cuándo.</p>
     </div>
 </div>
 
@@ -90,7 +90,7 @@ $hoy       = date('Y-m-d');
     <p class="filtro-activo">
         Solo
         <?php if ($registro['ruta']): ?>
-            <a href="<?= View::url($registro['ruta']) ?>"><?= View::e($registro['texto']) ?></a>
+            <a href="<?= View::url(Navegacion::desde($registro['ruta'])) ?>"><?= View::e($registro['texto']) ?></a>
         <?php else: ?>
             <?= View::e($registro['texto']) ?>
         <?php endif; ?>
@@ -107,14 +107,13 @@ $hoy       = date('Y-m-d');
                 <p>Prueba con otras fechas o <a href="<?= View::url($ruta) ?>">mira todo el registro</a>.</p>
             <?php else: ?>
                 <p class="empty-title">Todavía no hay acciones registradas.</p>
-                <p>Cada alta, cambio o baja que se haga en el sistema aparecerá aquí.</p>
             <?php endif; ?>
         </div>
     </div>
 <?php else: ?>
     <p class="conteo" aria-live="polite"><?= Formato::plural($resultado['total'], 'acción registrada', 'acciones registradas') ?></p>
 
-    <ol class="eventos-auditoria">
+    <ol class="eventos-auditoria" data-carga-lista>
         <?php foreach ($eventos as $ev): ?>
             <li class="evento-auditoria">
                 <div class="evento-cabecera">
@@ -125,7 +124,7 @@ $hoy       = date('Y-m-d');
                     <?= View::e($ev['frase']) ?>
                     <?php if ($ev['nombre'] !== ''): ?>
                         <?php if ($ev['ruta']): ?>
-                            <a href="<?= View::url($ev['ruta']) ?>"><?= View::e($ev['nombre']) ?></a>
+                            <a href="<?= View::url(Navegacion::desde($ev['ruta'])) ?>"><?= View::e($ev['nombre']) ?></a>
                         <?php else: ?>
                             <strong><?= View::e($ev['nombre']) ?></strong>
                         <?php endif; ?>

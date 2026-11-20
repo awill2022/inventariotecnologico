@@ -19,7 +19,7 @@ final class Asignacion extends Model
     /** Columnas comunes de las consultas con equipo y persona. */
     private const SELECCION = "a.id, a.equipo_id, a.persona_id, a.fecha_entrega, a.fecha_devolucion,
                     a.estado_entrega, a.estado_devolucion, a.observaciones,
-                    e.codigo, e.codigo_patrimonial, e.nombre AS equipo, e.marca, e.modelo, e.numero_serie,
+                    e.codigo, e.nombre AS equipo, e.marca, e.modelo, e.numero_serie,
                     e.estado_operativo, e.estado_inventario,
                     CONCAT(p.nombres, ' ', p.apellidos) AS persona, p.identificacion, p.cargo,
                     ue.nombre AS ubicacion_entrega,
@@ -108,7 +108,7 @@ final class Asignacion extends Model
 
         if ($f['q'] !== '') {
             $likes = [];
-            $buscables = ['e.codigo', 'e.codigo_patrimonial', 'e.nombre', 'p.identificacion',
+            $buscables = ['e.codigo', 'e.nombre', 'p.identificacion',
                           "CONCAT(p.nombres, ' ', p.apellidos)", "CONCAT(p.apellidos, ' ', p.nombres)"];
             foreach ($buscables as $i => $columna) {
                 $likes[]        = "$columna LIKE :q$i";
@@ -135,7 +135,7 @@ final class Asignacion extends Model
             $params
         );
 
-        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas];
+        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas, 'por_pagina' => $porPagina];
     }
 
     /** Entregas de un equipo, de la más reciente a la más antigua. */

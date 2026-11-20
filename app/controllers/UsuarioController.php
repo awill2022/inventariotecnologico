@@ -20,15 +20,14 @@ final class UsuarioController extends CatalogoController
             'ruta'        => '/usuarios',
             'entidad'     => 'usuarios',
             'titulo'      => 'Usuarios',
-            'descripcion' => 'Cuentas para entrar al sistema y el rol de cada una.',
+            'descripcion' => 'Cuentas de acceso y su rol.',
             'singular'    => 'usuario',
             'articulo'    => 'el',
             'nuevo'       => 'Nuevo usuario',
             'buscar'      => 'Buscar por usuario, nombre o cédula',
             'vacio'       => 'Todavía no hay cuentas de usuario.',
             'nota_creado' => 'Entrégale la clave temporal: deberá cambiarla al entrar.',
-            'aviso_desactivar' => 'Ya no podrá iniciar sesión. Si ahora tiene la sesión abierta, '
-                                . 'podrá seguir hasta que salga. Su historial se conserva.',
+            'aviso_desactivar' => 'No podrá iniciar sesión (una sesión abierta sigue hasta que salga).',
             'columnas'    => [
                 ['clave' => 'usuario',       'titulo' => 'Usuario'],
                 ['clave' => 'persona',       'titulo' => 'Persona'],
@@ -57,12 +56,12 @@ final class UsuarioController extends CatalogoController
         $usuario = [
             'nombre' => 'usuario', 'etiqueta' => 'Usuario', 'tipo' => 'text', 'requerido' => true,
             'min' => 3, 'max' => 80, 'formato' => 'usuario', 'autocomplete' => 'off',
-            'ayuda' => 'Con este nombre iniciará sesión. Por ejemplo: dcaiza.',
+            'placeholder' => 'dcaiza',
         ];
         $rol = [
             'nombre' => 'rol', 'etiqueta' => 'Rol', 'tipo' => 'select', 'requerido' => true,
             'opciones' => Usuario::ROLES,
-            'ayuda' => 'Docente · Consulta solo ve sus equipos asignados. Los demás roles entran al panel.',
+            'ayuda' => 'Consulta solo ve sus equipos asignados.',
         ];
 
         if ($id) {
@@ -70,7 +69,7 @@ final class UsuarioController extends CatalogoController
             return [
                 ['nombre' => 'persona_id', 'etiqueta' => 'Persona', 'tipo' => 'fijo',
                  'valor' => $persona ? self::textoPersona($persona) : 'Sin persona vinculada',
-                 'ayuda' => 'La persona de una cuenta no se cambia, para no mezclar su historial.'],
+                 'ayuda' => 'No se puede cambiar.'],
                 $usuario,
                 $rol,
             ];
@@ -80,7 +79,7 @@ final class UsuarioController extends CatalogoController
             ['nombre' => 'persona_id', 'etiqueta' => 'Persona', 'tipo' => 'select', 'requerido' => true,
              'entero' => true, 'opciones' => (new Persona())->opcionesSinCuenta(),
              'vacia' => 'Elige una persona',
-             'ayuda' => 'Solo aparecen personas activas que aún no tienen cuenta. Si no está, regístrala primero en Personas.'],
+             'ayuda' => 'Solo personas activas sin cuenta.'],
             $usuario,
             $rol,
             ...self::camposClave('Clave temporal', true),
@@ -127,8 +126,7 @@ final class UsuarioController extends CatalogoController
             return 'No puedes desactivar tu propia cuenta.';
         }
         if ($fila['rol'] === 'administrador' && $modelo->administradoresActivos($id) === 0) {
-            return "No se puede desactivar «{$fila['usuario']}» porque es la única cuenta de administrador activa. "
-                 . 'Primero da ese rol a otra cuenta.';
+            return "«{$fila['usuario']}» es la única cuenta de administrador activa: primero da ese rol a otra cuenta.";
         }
         return null;
     }
@@ -148,8 +146,8 @@ final class UsuarioController extends CatalogoController
             'id'         => $id,
             'accion'     => "/usuarios/$id/clave",
             'encabezado' => 'Restablecer clave',
-            'intro'      => "Escribe una clave temporal para «{$fila['usuario']}» y entrégasela. "
-                          . 'Deberá cambiarla en su próximo inicio de sesión; su clave actual deja de servir.',
+            'intro'      => "Clave temporal para «{$fila['usuario']}»: deberá cambiarla al entrar. "
+                          . 'La actual deja de servir.',
             'boton'      => 'Restablecer clave',
             'campos'     => [
                 ['nombre' => 'usuario', 'etiqueta' => 'Usuario', 'tipo' => 'fijo', 'valor' => $fila['usuario']],
@@ -206,7 +204,7 @@ final class UsuarioController extends CatalogoController
         return [
             ['nombre' => 'clave', 'etiqueta' => $etiqueta, 'tipo' => 'password', 'requerido' => true,
              'politica' => true,
-             'ayuda' => Clave::AYUDA . ($temporal ? ' Es temporal: deberá cambiarla al entrar.' : '')],
+             'ayuda' => $temporal ? 'Es temporal: deberá cambiarla al entrar.' : null],
             ['nombre' => 'clave_confirmacion', 'etiqueta' => 'Repite la clave', 'tipo' => 'password',
              'requerido' => true, 'igual_a' => 'clave'],
         ];

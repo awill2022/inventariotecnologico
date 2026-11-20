@@ -15,7 +15,7 @@ final class AreaController extends CatalogoController
             'ruta'        => '/areas',
             'entidad'     => 'areas',
             'titulo'      => 'Áreas',
-            'descripcion' => 'Departamentos, carreras y unidades a los que pertenecen personas y equipos.',
+            'descripcion' => 'Departamentos, carreras y unidades.',
             'singular'    => 'área',
             'articulo'    => 'el',
             'nuevo'       => 'Nueva área',
@@ -45,8 +45,7 @@ final class AreaController extends CatalogoController
             ['nombre' => 'nombre', 'etiqueta' => 'Nombre', 'tipo' => 'text', 'requerido' => true, 'min' => 3, 'max' => 150],
             ['nombre' => 'tipo', 'etiqueta' => 'Tipo', 'tipo' => 'select', 'requerido' => true, 'opciones' => Area::TIPOS],
             ['nombre' => 'area_padre_id', 'etiqueta' => 'Depende de', 'tipo' => 'select', 'entero' => true,
-             'opciones' => $padres, 'vacia' => 'Ninguna (área principal)',
-             'ayuda' => 'Elige el área superior si esta forma parte de otra.'],
+             'opciones' => $padres, 'vacia' => 'Ninguna (área principal)'],
         ];
     }
 

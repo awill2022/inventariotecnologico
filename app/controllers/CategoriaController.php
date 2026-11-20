@@ -15,7 +15,7 @@ final class CategoriaController extends CatalogoController
             'ruta'        => '/categorias',
             'entidad'     => 'categorias',
             'titulo'      => 'Categorías',
-            'descripcion' => 'Clases de equipo con las que se ordena el inventario.',
+            'descripcion' => 'Clases de equipo.',
             'singular'    => 'categoría',
             'nuevo'       => 'Nueva categoría',
             'buscar'      => 'Buscar por nombre o prefijo',
@@ -23,6 +23,7 @@ final class CategoriaController extends CatalogoController
             'columnas'    => [
                 ['clave' => 'nombre',      'titulo' => 'Nombre'],
                 ['clave' => 'prefijo',     'titulo' => 'Prefijo'],
+                ['clave' => 'vida_util_anios', 'titulo' => 'Vida útil', 'formato' => 'anios'],
                 ['clave' => 'descripcion', 'titulo' => 'Descripción'],
                 ['clave' => 'equipos',     'titulo' => 'Equipos', 'numero' => true],
             ],
@@ -33,12 +34,20 @@ final class CategoriaController extends CatalogoController
     {
         return [
             ['nombre' => 'nombre', 'etiqueta' => 'Nombre', 'tipo' => 'text', 'requerido' => true, 'min' => 3, 'max' => 100,
-             'ayuda' => 'Por ejemplo: Portátiles, Proyectores, Impresoras.'],
+             'placeholder' => 'Portátiles'],
             ['nombre' => 'prefijo', 'etiqueta' => 'Prefijo del código', 'tipo' => 'text', 'requerido' => true,
              'min' => 2, 'max' => 6, 'formato' => 'prefijo', 'autocomplete' => 'off',
-             'ayuda' => 'De 2 a 6 letras o números. Con él se propone el código de los equipos: EQ-NB-0001.'],
+             'ayuda' => 'Define el código de los equipos: EQ-NB-0001.'],
+            ['nombre' => 'vida_util_anios', 'etiqueta' => 'Vida útil (años)', 'tipo' => 'entero', 'requerido' => true,
+             'min_valor' => 1, 'max_valor' => 30,
+             'ayuda' => 'Años de uso esperados. «Seminuevo» hasta la mitad; «Por renovar» al cumplirla.'],
             ['nombre' => 'descripcion', 'etiqueta' => 'Descripción', 'tipo' => 'textarea', 'max' => 255],
         ];
+    }
+
+    protected function valoresIniciales(): array
+    {
+        return ['vida_util_anios' => 5];
     }
 
     protected function validarExtra(array $datos, ?int $id): array

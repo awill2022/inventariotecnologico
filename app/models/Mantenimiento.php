@@ -102,9 +102,9 @@ final class Mantenimiento extends Model
         $params = [];
 
         if ($f['q'] !== '') {
-            $where[] = '(e.codigo LIKE :q1 OR e.codigo_patrimonial LIKE :q2 OR e.nombre LIKE :q3 OR m.problema_reportado LIKE :q4)';
+            $where[] = '(e.codigo LIKE :q1 OR e.nombre LIKE :q3 OR m.problema_reportado LIKE :q4)';
             $like    = '%' . addcslashes($f['q'], '%_\\') . '%';
-            $params += [':q1' => $like, ':q2' => $like, ':q3' => $like, ':q4' => $like];
+            $params += [':q1' => $like, ':q3' => $like, ':q4' => $like];
         }
         if ($f['tipo'] !== '') {
             $where[]         = 'm.tipo = :tipo';
@@ -144,7 +144,7 @@ final class Mantenimiento extends Model
             $params
         );
 
-        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas];
+        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas, 'por_pagina' => $porPagina];
     }
 
     /**
@@ -387,16 +387,14 @@ final class Mantenimiento extends Model
         return $this->execute(
             "UPDATE mantenimientos
                 SET estado = 'finalizado', fecha_fin = :fin, diagnostico = :diagnostico,
-                    trabajo_realizado = :trabajo, resultado = :resultado, recomendaciones = :recomendaciones,
-                    costo_mano_obra = :costo, proximo_mantenimiento = :proximo
+                    trabajo_realizado = :trabajo, recomendaciones = :recomendaciones,
+                    proximo_mantenimiento = :proximo
               WHERE id = :id AND estado = 'en_proceso'",
             [
                 ':fin'             => $datos['fecha_fin'],
                 ':diagnostico'     => $datos['diagnostico'],
                 ':trabajo'         => $datos['trabajo_realizado'],
-                ':resultado'       => $datos['resultado'],
                 ':recomendaciones' => $datos['recomendaciones'],
-                ':costo'           => $datos['costo_mano_obra'] ?? '0',
                 ':proximo'         => $datos['proximo_mantenimiento'],
                 ':id'              => $id,
             ]
@@ -431,8 +429,7 @@ final class Mantenimiento extends Model
     public function repuestos(int $id): array
     {
         return $this->fetchAll(
-            'SELECT mr.id, mr.repuesto_id, mr.cantidad, mr.costo_unitario, mr.detalle,
-                    (mr.cantidad * mr.costo_unitario) AS subtotal,
+            'SELECT mr.id, mr.repuesto_id, mr.cantidad, mr.detalle,
                     r.nombre, r.codigo, r.unidad
                FROM mantenimiento_repuestos mr
                JOIN repuestos r ON r.id = mr.repuesto_id
@@ -456,13 +453,12 @@ final class Mantenimiento extends Model
     public function agregarRepuesto(int $mantenimientoId, array $datos): int
     {
         $this->execute(
-            'INSERT INTO mantenimiento_repuestos (mantenimiento_id, repuesto_id, cantidad, costo_unitario, detalle)
-             VALUES (:mant, :repuesto, :cantidad, :costo, :detalle)',
+            'INSERT INTO mantenimiento_repuestos (mantenimiento_id, repuesto_id, cantidad, detalle)
+             VALUES (:mant, :repuesto, :cantidad, :detalle)',
             [
                 ':mant'     => $mantenimientoId,
                 ':repuesto' => $datos['repuesto_id'],
                 ':cantidad' => $datos['cantidad'],
-                ':costo'    => $datos['costo_unitario'] ?? '0',
                 ':detalle'  => $datos['detalle'],
             ]
         );

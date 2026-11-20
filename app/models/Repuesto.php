@@ -9,7 +9,7 @@
 final class Repuesto extends Catalogo
 {
     protected string $tabla     = 'repuestos';
-    protected array  $columnas  = ['codigo', 'nombre', 'descripcion', 'unidad', 'stock', 'stock_minimo', 'costo_referencial'];
+    protected array  $columnas  = ['codigo', 'nombre', 'descripcion', 'unidad', 'stock', 'stock_minimo'];
     protected array  $buscables = ['t.codigo', 't.nombre', 't.descripcion'];
     protected string $orden     = 't.nombre';
 
@@ -54,13 +54,6 @@ final class Repuesto extends Catalogo
         return $opciones;
     }
 
-    /** Costos de referencia [id => costo] de los activos, para proponerlos en el formulario. */
-    public function costosReferenciales(): array
-    {
-        $filas = $this->fetchAll('SELECT id, costo_referencial FROM repuestos WHERE activo = 1 AND costo_referencial IS NOT NULL');
-        return array_column($filas, 'costo_referencial', 'id');
-    }
-
     /**
      * Resta del stock solo si alcanza y el repuesto sigue activo. Devuelve false si no alcanzó
      * (la condición en el mismo UPDATE evita que dos técnicos dejen el stock en negativo).
@@ -83,12 +76,6 @@ final class Repuesto extends Catalogo
     public function bloquear(int $id): ?array
     {
         return $this->fetchOne('SELECT * FROM repuestos WHERE id = :id FOR UPDATE', [':id' => $id]);
-    }
-
-    /** Actualiza el costo de referencia tras una compra. */
-    public function fijarCosto(int $id, string $costo): void
-    {
-        $this->execute('UPDATE repuestos SET costo_referencial = :c WHERE id = :id', [':c' => $costo, ':id' => $id]);
     }
 
     /** Repuestos activos que ya llegaron a su mínimo (o se agotaron). */

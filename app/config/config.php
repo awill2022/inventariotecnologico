@@ -7,8 +7,8 @@ return [
     'app' => [
         'name'     => 'Inventario Tecnológico · ISTSGA',
         'timezone' => 'America/Guayaquil',
-        'debug'    => false, // true solo para desarrollar en local: muestra el detalle de los errores
-        'escudo'   => 'https://academico.sangabrielriobamba.edu.ec/assets/brand/SGlogo.svg',
+        'debug'    => true, // true solo para desarrollar en local: muestra el detalle de los errores
+        'escudo'   => 'img/logo-sangabriel.png',
         // Encabezado de las actas de entrega
         'institucion' => 'Instituto Superior Tecnológico San Gabriel',
         'ciudad'      => 'Riobamba',
@@ -28,6 +28,11 @@ return [
         'lifetime' => 0, // 0 = hasta cerrar el navegador
     ],
 
+    // Dispositivos recordados para reportar fallas desde el QR (solo docentes)
+    'dispositivos' => [
+        'dias' => 90,
+    ],
+
     // Archivos subidos (fotos de fallas, actas firmadas). La carpeta queda fuera de public/
     // y además tiene un .htaccess que niega el acceso directo: solo se descargan por /archivos/{id}.
     'archivos' => [
@@ -35,6 +40,7 @@ return [
         'max_foto'     => 5 * 1024 * 1024,   // 5 MB por foto
         'max_documento'=> 10 * 1024 * 1024,  // 10 MB por PDF
         'fotos_reporte'=> 3,                 // fotos por reporte de falla
+        'fotos_entrega'=> 3,                 // fotos del estado del equipo al entregarlo (van en el acta)
     ],
 
     // Página de inicio según el rol (enum usuarios.rol)

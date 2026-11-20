@@ -32,14 +32,14 @@ final class RepuestoController extends CatalogoController
             'ruta'        => '/repuestos',
             'entidad'     => 'repuestos',
             'titulo'      => 'Repuestos',
-            'descripcion' => 'Piezas e insumos para los mantenimientos. Al usarlos en un trabajo se descuentan del stock.',
+            'descripcion' => 'Piezas e insumos. Se descuentan del stock al usarlos.',
             'singular'    => 'repuesto',
             'articulo'    => 'el',
             'nuevo'       => 'Nuevo repuesto',
             'buscar'      => 'Buscar por nombre, código o descripción',
             'vacio'       => 'Todavía no hay repuestos registrados.',
-            'vacio_nota'  => 'El técnico o el administrador los registran con su stock inicial.',
-            'aviso_desactivar' => 'Ya no se podrá usar en mantenimientos nuevos, pero su historial y su stock se conservan.',
+            'vacio_nota'  => 'Los registran el técnico o el administrador.',
+            'aviso_desactivar' => 'No se podrá usar en trabajos nuevos. Historial y stock se conservan.',
             'acciones'    => [
                 ['texto' => 'Agregar stock', 'ruta' => '/repuestos/{id}/stock', 'icono' => 'plus'],
             ],
@@ -50,7 +50,6 @@ final class RepuestoController extends CatalogoController
                 ['clave' => 'stock',             'titulo' => 'Stock', 'numero' => true, 'formato' => 'cantidad',
                  'alerta' => ['clave' => 'bajo_minimo', 'texto' => 'en el mínimo, reponer']],
                 ['clave' => 'stock_minimo',      'titulo' => 'Mínimo', 'numero' => true, 'formato' => 'cantidad'],
-                ['clave' => 'costo_referencial', 'titulo' => 'Costo ref.', 'numero' => true, 'formato' => 'dinero'],
             ],
         ];
     }
@@ -59,23 +58,20 @@ final class RepuestoController extends CatalogoController
     {
         $stock = $id
             ? ['nombre' => 'stock', 'etiqueta' => 'Stock actual', 'tipo' => 'fijo',
-               'valor' => self::stockTexto($this->modelo()->porId($id) ?? []),
-               'ayuda' => 'Cambia con «Agregar stock» y al usar el repuesto en un mantenimiento.']
+               'valor' => self::stockTexto($this->modelo()->porId($id) ?? [])]
             : ['nombre' => 'stock', 'etiqueta' => 'Stock inicial', 'tipo' => 'numero', 'max_valor' => 99999999,
-               'ayuda' => 'Cuántos hay hoy en bodega. Si lo dejas vacío, empieza en 0.'];
+               'ayuda' => 'Si está vacío, empieza en 0.'];
 
         return [
             ['nombre' => 'nombre', 'etiqueta' => 'Nombre', 'tipo' => 'text', 'requerido' => true, 'min' => 3, 'max' => 150,
-             'ayuda' => 'Por ejemplo: Memoria RAM DDR4 8 GB, Pasta térmica, Tóner HP 85A.'],
+             'placeholder' => 'Memoria RAM DDR4 8 GB'],
             ['nombre' => 'codigo', 'etiqueta' => 'Código', 'tipo' => 'text', 'max' => 80, 'formato' => 'codigo',
-             'ayuda' => 'Código interno o de fabricante, sin espacios. Por ejemplo: RAM-DDR4-8.'],
+             'placeholder' => 'RAM-DDR4-8'],
             ['nombre' => 'unidad', 'etiqueta' => 'Unidad de medida', 'tipo' => 'text', 'requerido' => true, 'max' => 30,
              'sugerencias' => self::UNIDADES],
             $stock,
             ['nombre' => 'stock_minimo', 'etiqueta' => 'Stock mínimo', 'tipo' => 'numero', 'max_valor' => 99999999,
-             'ayuda' => 'Al llegar a esta cantidad el listado avisa que toca reponer.'],
-            ['nombre' => 'costo_referencial', 'etiqueta' => 'Costo de referencia por unidad (USD)', 'tipo' => 'numero',
-             'max_valor' => 9999999999, 'ayuda' => 'Se propone como costo al usarlo en un mantenimiento.'],
+             'ayuda' => 'Al alcanzarlo, el listado avisa que hay que reponer.'],
             ['nombre' => 'descripcion', 'etiqueta' => 'Descripción', 'tipo' => 'textarea', 'max' => 1000],
         ];
     }
@@ -107,7 +103,7 @@ final class RepuestoController extends CatalogoController
             'intro'      => 'Registra lo que llegó a bodega. Hoy hay ' . self::stockTexto($r) . '.',
             'boton'      => 'Agregar al stock',
             'campos'     => $this->camposStock($r),
-            'valores'    => Session::flash('form_old') ?? ['costo_unitario' => $r['costo_referencial']],
+            'valores'    => Session::flash('form_old') ?? [],
             'errores'    => Session::flash('form_errores') ?? [],
             'csrf'       => Session::csrfToken(),
             'scripts'    => ['panel.js'],
@@ -135,10 +131,6 @@ final class RepuestoController extends CatalogoController
                 $antes = $modelo->bloquear($id);
                 $modelo->reponer($id, $datos['cantidad']);
                 $cambios = ['stock' => [$antes['stock'], $modelo->bloquear($id)['stock']]];
-                if ($datos['costo_unitario'] !== null && (string) $antes['costo_referencial'] !== $datos['costo_unitario']) {
-                    $modelo->fijarCosto($id, $datos['costo_unitario']);
-                    $cambios['costo_referencial'] = [$antes['costo_referencial'], $datos['costo_unitario']];
-                }
                 (new Auditoria())->registrar(Auth::user()['id'], 'repuestos', $id, 'editar', [
                     'ingreso' => $datos['cantidad'], 'nota' => $datos['nota'], 'cambios' => $cambios,
                 ]);
@@ -162,10 +154,8 @@ final class RepuestoController extends CatalogoController
         return [
             ['nombre' => 'cantidad', 'etiqueta' => "Cantidad que llegó ({$r['unidad']})", 'tipo' => 'numero',
              'requerido' => true, 'max_valor' => 99999999],
-            ['nombre' => 'costo_unitario', 'etiqueta' => 'Costo por unidad (USD)', 'tipo' => 'numero', 'max_valor' => 9999999999,
-             'ayuda' => 'Si cambió, se guarda como nuevo costo de referencia.'],
             ['nombre' => 'nota', 'etiqueta' => 'Nota', 'tipo' => 'text', 'max' => 255,
-             'ayuda' => 'Por ejemplo: número de factura u orden de compra, proveedor.'],
+             'placeholder' => 'Factura 001-123, proveedor'],
         ];
     }
 

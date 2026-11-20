@@ -1,6 +1,6 @@
 /* =========================================================
    docente.css — Página de inicio del rol consulta:
-   buscador, etiquetas patrimoniales, reporte de falla e historial
+   buscador, etiquetas de los equipos, reporte de falla e historial
    ========================================================= */
 
 /* ---------- Banda de saludo + búsqueda ---------- */
@@ -69,7 +69,7 @@
 @media (hover: hover) and (pointer: fine) { .chip:hover { border-color: var(--navy); } }
 .chip[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
 
-/* ---------- Mis equipos: etiquetas patrimoniales ---------- */
+/* ---------- Mis equipos: etiquetas de los equipos ---------- */
 .tags {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -120,7 +120,6 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
-.tag-patr { margin-top: var(--s-1); font-size: 0.8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
 .tag-qr {
   flex: none;

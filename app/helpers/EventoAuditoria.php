@@ -94,7 +94,8 @@ final class EventoAuditoria
         $detalle = is_array($detalle) ? $detalle : [];
 
         // El docente no «registra un mantenimiento»: reporta una falla (Sprint 0 / Sprint 6)
-        if ($r['entidad'] === 'mantenimientos' && $r['accion'] === 'crear' && ($detalle['origen'] ?? '') === 'reporte_docente') {
+        if ($r['entidad'] === 'mantenimientos' && $r['accion'] === 'crear'
+            && str_starts_with((string) ($detalle['origen'] ?? ''), 'reporte_docente')) {
             [$verbo, $articulo] = ['Reportó', 'la falla'];
         }
 
@@ -135,7 +136,7 @@ final class EventoAuditoria
         'inoperativo' => 'Inoperativo', 'en_bodega' => 'En bodega', 'de_baja' => 'De baja', 'prestado' => 'Prestado',
         'programado' => 'Programado', 'en_proceso' => 'En proceso', 'finalizado' => 'Finalizado', 'cancelado' => 'Cancelado',
         'preventivo' => 'Preventivo', 'correctivo' => 'Correctivo', 'diagnostico' => 'Diagnóstico', 'actualizacion' => 'Actualización',
-        'reporte_docente' => 'Reporte del docente', 'administrador' => 'Administrador', 'tecnico' => 'Técnico',
+        'reporte_docente' => 'Reporte del docente', 'reporte_docente_qr' => 'Reporte del docente por QR', 'administrador' => 'Administrador', 'tecnico' => 'Técnico',
     ];
 
     /**

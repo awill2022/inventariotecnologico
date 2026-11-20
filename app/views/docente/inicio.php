@@ -41,7 +41,7 @@ $e       = [View::class, 'e'];
                 <div class="lookup-field">
                     <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
                     <input id="buscar" name="q" type="search" maxlength="80"
-                           placeholder="Código, patrimonial o serie" aria-describedby="buscar-ayuda">
+                           placeholder="Código, serie o modelo" aria-describedby="buscar-ayuda">
                 </div>
                 <button class="btn btn-gold" type="submit">Buscar</button>
                 <button class="btn btn-ghost-light" type="button" id="btn-qr" aria-label="Escanear código QR" aria-haspopup="dialog">
@@ -51,9 +51,9 @@ $e       = [View::class, 'e'];
             </div>
             <p class="lookup-help" id="buscar-ayuda">
                 <?php if ($total): ?>
-                    Ejemplo: <?= $e($etiquetas[0]['codigo']) ?>. El QR está en la etiqueta del equipo.
+                    Ejemplo: <?= $e($etiquetas[0]['codigo']) ?>.
                 <?php else: ?>
-                    El código y el QR están en la etiqueta del equipo.
+                    El código y el QR están en la etiqueta.
                 <?php endif; ?>
             </p>
             <p class="lookup-status" id="qr-aviso" role="status" hidden></p>
@@ -70,7 +70,7 @@ $avisos = trim(ob_get_clean());
     <div class="wrap avisos-pagina"><?= $avisos ?></div>
 <?php endif; ?>
 
-<!-- ============ MIS EQUIPOS (etiquetas patrimoniales) ============ -->
+<!-- ============ MIS EQUIPOS (etiquetas de los equipos) ============ -->
 <section class="section section--tags" id="mis-equipos" aria-labelledby="t-equipos">
     <div class="wrap">
         <div class="section-head section-head--row">
@@ -93,7 +93,7 @@ $avisos = trim(ob_get_clean());
                 <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
                 <div>
                     <p class="empty-title">Todavía no tienes equipos a tu cargo.</p>
-                    <p>Cuando la Unidad de Inventario te entregue un equipo, aparecerá aquí con su etiqueta, estado y ubicación.</p>
+                    <p>Aquí aparecerán los equipos que te entreguen.</p>
                 </div>
             </div>
         <?php else: ?>
@@ -105,9 +105,6 @@ $avisos = trim(ob_get_clean());
                         <div class="tag-main">
                             <div class="tag-id">
                                 <p class="tag-code"><?= $e($t['codigo']) ?></p>
-                                <?php if ($t['patrimonial']): ?>
-                                    <p class="tag-patr">Patrimonial <?= $e($t['patrimonial']) ?></p>
-                                <?php endif; ?>
                             </div>
                             <div class="tag-qr" data-qr="<?= $e($t['qr_url']) ?>" role="img"
                                  aria-label="Código QR del equipo <?= $e($t['codigo']) ?>"></div>
@@ -154,7 +151,7 @@ $avisos = trim(ob_get_clean());
                 <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
                 <div>
                     <p class="empty-title" id="sin-resultados-titulo">Ningún equipo a tu cargo coincide con la búsqueda.</p>
-                    <p>Revisa el código en la etiqueta o busca por número de serie. Si el equipo no es tuyo, consulta a la Unidad de Inventario.</p>
+                    <p>Busca por código de la etiqueta o número de serie.</p>
                     <button class="btn btn-outline" type="button" id="limpiar">Mostrar todos mis equipos</button>
                 </div>
             </div>
@@ -165,10 +162,9 @@ $avisos = trim(ob_get_clean());
                     <div class="tag-band"><span>ISTSGA</span><span>Propiedad del instituto</span></div>
                     <div class="qr-dialog-body">
                         <h2 class="qr-dialog-code" id="qr-dialog-codigo"></h2>
-                        <p class="tag-patr" id="qr-dialog-patr"></p>
                         <div class="qr-dialog-qr" id="qr-dialog-qr"></div>
                         <p class="qr-dialog-name" id="qr-dialog-nombre"></p>
-                        <p class="qr-dialog-help">Es el mismo código impreso en la etiqueta del equipo.</p>
+                        <p class="qr-dialog-help">Mismo código de la etiqueta.</p>
                         <button class="btn btn-primary btn-block" type="button" data-cerrar-qr>Cerrar</button>
                     </div>
                 </div>
@@ -199,7 +195,7 @@ $avisos = trim(ob_get_clean());
 <div class="wrap split">
     <section class="panel" id="reportar" aria-labelledby="t-reportar" tabindex="-1">
         <h2 id="t-reportar" class="section-title">Reportar una falla</h2>
-        <p class="section-note">Tu reporte crea una solicitud de diagnóstico para el equipo técnico.</p>
+        <p class="section-note">Se envía a Soporte TI como solicitud de diagnóstico.</p>
 
         <?php if ($reporte['ok']): ?>
             <div class="notice notice--ok" id="reporte-ok" role="status">
@@ -215,7 +211,7 @@ $avisos = trim(ob_get_clean());
         <?php endif; ?>
 
         <?php if (!$total): ?>
-            <p class="report-empty">Podrás reportar fallas cuando tengas equipos a tu cargo.</p>
+            <p class="report-empty">No tienes equipos a tu cargo.</p>
         <?php else: ?>
             <?php require APP_PATH . '/views/partials/reporte_falla.php'; ?>
         <?php endif; ?>
@@ -226,7 +222,7 @@ $avisos = trim(ob_get_clean());
         <p class="section-note">Entregas, movimientos y mantenimientos de tus equipos.</p>
 
         <?php if (!$historial): ?>
-            <p class="report-empty">Aún no hay movimientos registrados para tus equipos.</p>
+            <p class="report-empty">Sin movimientos.</p>
         <?php else: ?>
             <ol class="timeline">
                 <?php foreach ($historial as $h): ?>

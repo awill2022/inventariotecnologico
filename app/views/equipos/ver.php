@@ -4,6 +4,7 @@
  * y traslado), adquisición, especificaciones, componentes, entregas y movimientos recientes.
  * @var array $e                 Equipo::porId()
  * @var array $especificaciones
+ * @var ?array $procesador       Antiguedad::procesadorDe(): año sugerido y soporte de Windows 11, o null
  * @var array $componentes       instalados primero, luego retirados
  * @var array $movimientos       los más recientes
  * @var int   $totalMovimientos
@@ -15,6 +16,7 @@
  * @var bool  $puedeGestionar, $puedeRevertir, $puedeEspecificar, $puedeComponentes, $puedeMantener
  * @var bool  $verInventario   false para el técnico: ficha de solo lectura, sin listado, etiquetas, actas ni movimientos
  * @var bool  $verAuditoria    administrador: enlace al historial de cambios en la auditoría
+ * @var array  $volver          url y texto del botón «Volver» (Navegacion::ficha)
  * @var string $csrf
  */
 $id       = (int) $e['id'];
@@ -40,14 +42,17 @@ $lugar = implode(' · ', array_filter([
     $e['piso'] === null || $e['piso'] === '' ? null : (ctype_digit($e['piso']) ? 'Piso ' . $e['piso'] : $e['piso']),
     $e['sede'],
 ]));
+$edad = Antiguedad::sello($e['antiguedad']);
+// Sugerencia del año según el procesador: solo si no coincide con el año registrado
+$sugerirAnio = $procesador && $procesador['anio'] && (int) $e['anio_equipo'] !== $procesador['anio'];
 $garantia = null;
 if ($e['fecha_fin_garantia']) {
     $garantia = Formato::fecha($e['fecha_fin_garantia']) . ($e['fecha_fin_garantia'] < $hoy ? ' (vencida)' : '');
 }
 ?>
-<a class="volver" href="<?= View::url($verInventario ? '/equipos' : '/mantenimientos') ?>">
+<a class="volver" href="<?= View::url($volver['url']) ?>">
     <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
-    <?= $verInventario ? 'Volver a equipos' : 'Volver a mantenimientos' ?>
+    <?= View::e($volver['texto']) ?>
 </a>
 
 <header class="ficha-head">
@@ -59,6 +64,7 @@ if ($e['fecha_fin_garantia']) {
             <?php foreach (Formato::sellosEquipo($e) as $s): ?>
                 <span class="sello sello--<?= $s['clase'] ?>"><?= View::e($s['texto']) ?></span>
             <?php endforeach; ?>
+            <span class="edad edad--<?= $edad['clase'] ?>"><span class="sr-only">Antigüedad: </span><?= View::e($edad['texto']) ?></span>
         </p>
     </div>
 
@@ -89,7 +95,7 @@ if ($e['fecha_fin_garantia']) {
         <?php endif; ?>
         <?php if ($puedeRevertir && $deBaja): ?>
             <form method="POST" action="<?= View::url("/equipos/$id/revertir-baja") ?>"
-                  data-confirmar="¿Revertir la baja de <?= View::e($e['codigo']) ?>? El equipo vuelve al inventario vigente, en bodega. Úsalo solo si la baja fue un error."
+                  data-confirmar="¿Revertir la baja de <?= View::e($e['codigo']) ?>? Vuelve al inventario, en bodega."
                   data-confirmar-boton="Revertir baja">
                 <input type="hidden" name="_csrf" value="<?= View::e($csrf) ?>">
                 <button class="btn btn-outline" type="submit">
@@ -109,7 +115,7 @@ if ($e['fecha_fin_garantia']) {
         <p>
             <strong>Dado de baja el <?= View::e(Formato::fecha($e['fecha_baja'])) ?>.</strong>
             <?= View::e($e['motivo_baja']) ?>
-            Su ficha queda como registro histórico y ya no se puede modificar.
+            Solo lectura.
         </p>
     </div>
 <?php endif; ?>
@@ -120,10 +126,18 @@ if ($e['fecha_fin_garantia']) {
         <dl class="datos">
             <?php
             $dato('Categoría', $e['categoria']);
-            $dato('Código patrimonial', $e['codigo_patrimonial']);
             $dato('Número de serie', $e['numero_serie']);
             $dato('Marca', $e['marca']);
             $dato('Modelo', $e['modelo']);
+            ?>
+            <div>
+                <dt>Antigüedad</dt>
+                <dd>
+                    <span class="edad edad--<?= $edad['clase'] ?>"><?= View::e($edad['texto']) ?></span>
+                    <span class="dato-sub"><?= View::e(Antiguedad::detalle($e)) ?></span>
+                </dd>
+            </div>
+            <?php
             $dato('Registrado', trim(Formato::fecha($e['creado_en']) . ($e['creado_por_nombre'] ? ' por ' . $e['creado_por_nombre'] : '')));
             ?>
         </dl>
@@ -141,7 +155,7 @@ if ($e['fecha_fin_garantia']) {
                 <dt>Responsable</dt>
                 <dd>
                     <?php if ($e['responsable']): ?>
-                        <a href="<?= View::url("/personas/{$e['responsable_id']}") ?>"><?= View::e($e['responsable']) ?></a>
+                        <a href="<?= View::url(Navegacion::desde("/personas/{$e['responsable_id']}")) ?>"><?= View::e($e['responsable']) ?></a>
                         <span class="dato-sub">desde el <?= View::e(Formato::fecha($e['fecha_entrega'])) ?></span>
                     <?php else: ?>
                         Sin asignar
@@ -175,7 +189,7 @@ if ($e['fecha_fin_garantia']) {
             <p class="ficha-nota">
                 <svg class="icon" aria-hidden="true"><use href="#i-wrench"/></svg>
                 <span>Tiene un mantenimiento en proceso:
-                    <a href="<?= View::url("/mantenimientos/{$enProceso['id']}") ?>"><?= Mantenimiento::numero((int) $enProceso['id']) ?></a></span>
+                    <a href="<?= View::url(Navegacion::desde("/mantenimientos/{$enProceso['id']}")) ?>"><?= Mantenimiento::numero((int) $enProceso['id']) ?></a></span>
             </p>
         <?php endif; ?>
     </section>
@@ -184,6 +198,7 @@ if ($e['fecha_fin_garantia']) {
         <h2 class="sub-title" id="t-adquisicion">Adquisición y garantía</h2>
         <dl class="datos">
             <?php
+            $dato('Año del equipo', $e['anio_equipo'] ? (string) $e['anio_equipo'] : null);
             $dato('Origen', Formato::ORIGENES[$e['origen']] ?? 'No especificado');
             $dato('Fecha de adquisición', Formato::fecha($e['fecha_adquisicion']));
             $dato('Valor', Formato::dinero($e['valor_adquisicion']));
@@ -191,6 +206,17 @@ if ($e['fecha_fin_garantia']) {
             $dato('Garantía hasta', $garantia);
             ?>
         </dl>
+        <?php if ($sugerirAnio && !$deBaja): ?>
+            <p class="ficha-nota">
+                <svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg>
+                <span>
+                    Según el procesador (<?= View::e($procesador['valor']) ?>), el equipo sería de aprox. <?= (int) $procesador['anio'] ?>.
+                    <?php if ($puedeGestionar): ?>
+                        <a href="<?= View::url("/equipos/$id/editar") ?>#campo-anio_equipo">Revisar el año del equipo</a>
+                    <?php endif; ?>
+                </span>
+            </p>
+        <?php endif; ?>
     </section>
 
     <section class="panel ficha-seccion" aria-labelledby="t-specs">
@@ -208,7 +234,7 @@ if ($e['fecha_fin_garantia']) {
                 <?php foreach ($especificaciones as $s) { $dato($s['atributo'], $s['valor']); } ?>
             </dl>
         <?php else: ?>
-            <p class="section-note">Sin especificaciones registradas. Aquí van datos como procesador, memoria o dirección IP.</p>
+            <p class="section-note">Sin especificaciones.</p>
         <?php endif; ?>
     </section>
 
@@ -224,7 +250,7 @@ if ($e['fecha_fin_garantia']) {
         </div>
 
         <?php if (!$instalados): ?>
-            <p class="section-note">No hay componentes instalados registrados.</p>
+            <p class="section-note">Sin componentes instalados.</p>
         <?php else: ?>
             <ul class="componentes">
                 <?php foreach ($instalados as $c): ?>
@@ -285,7 +311,7 @@ if ($e['fecha_fin_garantia']) {
             <?php endif; ?>
         </div>
         <?php if (!$mantenimientos): ?>
-            <p class="section-note">Este equipo no tiene mantenimientos ni reportes de falla registrados.</p>
+            <p class="section-note">Sin mantenimientos ni reportes de falla.</p>
         <?php else: ?>
             <ul class="entregas">
                 <?php foreach ($mantenimientos as $mt): ?>
@@ -303,7 +329,7 @@ if ($e['fecha_fin_garantia']) {
                     <li class="entrega <?= in_array($mt['estado'], ['finalizado', 'cancelado'], true) ? 'is-cerrada' : '' ?>">
                         <div>
                             <p class="entrega-titulo">
-                                <a href="<?= View::url("/mantenimientos/{$mt['id']}") ?>"><?= Mantenimiento::numero((int) $mt['id']) ?></a>
+                                <a href="<?= View::url(Navegacion::desde("/mantenimientos/{$mt['id']}")) ?>"><?= Mantenimiento::numero((int) $mt['id']) ?></a>
                                 <span><?= View::e(MantenimientoController::tipos()[$mt['tipo']]) ?></span>
                                 <span class="sello sello--<?= $mtReporte ? 'warn' : $mtClase ?>"><?= $mtReporte ? 'Reporte de falla' : $mtTexto ?></span>
                             </p>
@@ -328,7 +354,7 @@ if ($e['fecha_fin_garantia']) {
     <section class="panel ficha-seccion ficha-ancha" aria-labelledby="t-entregas">
         <h2 class="sub-title" id="t-entregas">Entregas</h2>
         <?php if (!$asignaciones): ?>
-            <p class="section-note">Este equipo nunca se ha entregado a una persona.</p>
+            <p class="section-note">Nunca se ha entregado.</p>
         <?php else: ?>
             <ul class="entregas">
                 <?php foreach ($asignaciones as $a): ?>
@@ -336,7 +362,7 @@ if ($e['fecha_fin_garantia']) {
                     <li class="entrega <?= $abierta ? '' : 'is-cerrada' ?>">
                         <div>
                             <p class="entrega-titulo">
-                                <a href="<?= View::url("/personas/{$a['persona_id']}") ?>"><?= View::e($a['persona']) ?></a>
+                                <a href="<?= View::url(Navegacion::desde("/personas/{$a['persona_id']}")) ?>"><?= View::e($a['persona']) ?></a>
                                 <?php if ($abierta): ?><span class="sello sello--ok">A su cargo</span><?php endif; ?>
                             </p>
                             <p class="entrega-detalle">
@@ -358,7 +384,7 @@ if ($e['fecha_fin_garantia']) {
                                     <svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg>
                                     Acta<span class="sr-only"> de <?= View::e($a['persona']) ?> (se abre en otra pestaña)</span>
                                 </a>
-                                <a class="btn-link" href="<?= View::url("/asignaciones/{$a['id']}/adjuntos") ?>">
+                                <a class="btn-link" href="<?= View::url(Navegacion::desde("/asignaciones/{$a['id']}/adjuntos")) ?>">
                                     <svg class="icon" aria-hidden="true"><use href="#i-paperclip"/></svg>
                                     Adjuntos<?= (int) $a['adjuntos'] ? ' (' . (int) $a['adjuntos'] . ')' : '' ?><span class="sr-only"> de la entrega a <?= View::e($a['persona']) ?></span>
                                 </a>
@@ -380,7 +406,7 @@ if ($e['fecha_fin_garantia']) {
             <?php endif; ?>
         </div>
         <?php if (!$movimientos): ?>
-            <p class="section-note">Este equipo no tiene movimientos registrados.</p>
+            <p class="section-note">Sin movimientos.</p>
         <?php else: ?>
             <ol class="movimientos">
                 <?php foreach ($movimientos as $m): ?>

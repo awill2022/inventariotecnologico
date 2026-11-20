@@ -8,6 +8,7 @@
  * @var array  $resultado       filas, total, pagina, paginas
  * @var array  $resumen         por_atender, reportes, vencidos, en_proceso, mios
  * @var bool   $esTecnico
+ * @var bool   $tomaTrabajos    técnico o administrador: tienen «Mis trabajos»
  * @var bool   $puedeGestionar  administrador y técnico
  */
 $ruta  = '/mantenimientos';
@@ -36,7 +37,7 @@ $indicadores = [
     ['Atrasados', $resumen['vencidos'], $enlace(['pestana' => '', 'tipo' => '', 'tecnico' => '']), 'bad'],
     ['En proceso', $resumen['en_proceso'], $enlace(['pestana' => 'en_proceso', 'tipo' => '', 'tecnico' => '']), 'maint'],
 ];
-if ($esTecnico) {
+if ($tomaTrabajos) {
     $indicadores[] = ['Mis trabajos abiertos', $resumen['mios'], $enlace(['pestana' => 'todos', 'tipo' => '', 'tecnico' => 'mios']), 'ok'];
 }
 ?>
@@ -52,7 +53,7 @@ if ($esTecnico) {
         <h1 class="section-title"><?= $equipo ? 'Mantenimientos de ' . View::e($equipo['codigo']) : 'Mantenimientos' ?></h1>
         <p class="section-note">
             <?= $equipo ? View::e($equipo['nombre']) . ': todos sus trabajos técnicos.'
-                        : 'Reportes de falla de los docentes, trabajos programados y su historial.' ?>
+                        : 'Reportes de falla, trabajos programados e historial.' ?>
         </p>
     </div>
     <?php if ($puedeGestionar && (!$equipo || $equipo['estado_inventario'] !== 'de_baja')): ?>
@@ -115,7 +116,7 @@ if ($esTecnico) {
                 <label for="f-tecnico">Técnico</label>
                 <select id="f-tecnico" name="tecnico">
                     <option value="">Todos</option>
-                    <?php if ($esTecnico): ?>
+                    <?php if ($tomaTrabajos): ?>
                         <option value="mios" <?= $filtros['tecnico'] === 'mios' ? 'selected' : '' ?>>Mis trabajos</option>
                     <?php endif; ?>
                     <option value="sin" <?= $filtros['tecnico'] === 'sin' ? 'selected' : '' ?>>Sin asignar</option>
@@ -159,7 +160,6 @@ if ($esTecnico) {
                 <p>Prueba con otra palabra o <a href="<?= View::e($enlace(['q' => '', 'tipo' => '', 'tecnico' => ''])) ?>">quita los filtros</a>.</p>
             <?php elseif ($filtros['pestana'] === 'por_atender'): ?>
                 <p class="empty-title">No hay trabajos pendientes.</p>
-                <p>Los reportes de falla de los docentes y los mantenimientos programados aparecerán aquí.</p>
             <?php elseif ($filtros['pestana'] === 'en_proceso'): ?>
                 <p class="empty-title">Ningún equipo está en mantenimiento ahora.</p>
             <?php else: ?>
@@ -183,7 +183,7 @@ if ($esTecnico) {
                     <th scope="col">Estado</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody data-carga-lista>
                 <?php foreach ($filas as $f): ?>
                     <?php
                     $reporte  = Mantenimiento::esReporte($f) && $f['estado'] === 'programado';
@@ -191,11 +191,11 @@ if ($esTecnico) {
                     ?>
                     <tr>
                         <th scope="row" class="principal">
-                            <a href="<?= View::url("/mantenimientos/{$f['id']}") ?>"><?= Mantenimiento::numero((int) $f['id']) ?></a>
+                            <a href="<?= View::url(Navegacion::desde("/mantenimientos/{$f['id']}")) ?>"><?= Mantenimiento::numero((int) $f['id']) ?></a>
                             <span class="sub"><?= View::e(MantenimientoController::tipos()[$f['tipo']]) ?></span>
                         </th>
                         <td data-label="Equipo">
-                            <a href="<?= View::url("/equipos/{$f['equipo_id']}") ?>"><?= View::e($f['codigo']) ?></a>
+                            <a href="<?= View::url(Navegacion::desde("/equipos/{$f['equipo_id']}")) ?>"><?= View::e($f['codigo']) ?></a>
                             <span class="sub"><?= View::e($f['equipo']) ?><?= $f['ubicacion'] ? ' · ' . View::e($f['ubicacion']) : '' ?></span>
                         </td>
                         <td data-label="Qué hay que hacer">

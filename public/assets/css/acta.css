@@ -1,7 +1,7 @@
 /* =====================================================================
    acta.css — Acta de entrega-recepción (A4, una hoja).
    En pantalla: hoja blanca centrada. En papel: sin sombra ni barra.
-   Comparte la banda navy y la regla oro de las etiquetas patrimoniales.
+   Comparte la banda navy y la regla oro de las etiquetas de los equipos.
    ===================================================================== */
 
 .acta {
@@ -28,10 +28,30 @@
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
-.acta-banda img { width: 11mm; height: 11mm; }
+.acta-banda img {
+  /* Placa blanca: el escudo es azul marino y se perdía sobre la banda (igual que en la barra lateral) */
+  box-sizing: border-box;
+  width: 12mm;
+  height: 12mm;
+  padding: 1mm;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 2mm;
+}
 .acta-inst { font: 700 3.8mm/1.2 var(--serif); color: #fff; }
 .acta-unidad { font: 600 2.8mm/1.3 var(--sans); color: var(--gold); letter-spacing: 0.08em; text-transform: uppercase; }
-.acta-numero { font: 700 3.4mm/1 var(--sans); color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.acta-numero {
+  display: grid;
+  gap: 1mm;
+  justify-self: end;
+  text-align: right;
+  font: 700 4mm/1 var(--sans);
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.acta-numero span { font: 600 2.4mm/1 var(--sans); color: var(--ink-on-navy); letter-spacing: 0.1em; text-transform: uppercase; }
 
 .acta-titulo { font: 700 5.4mm/1.2 var(--serif); color: var(--navy); text-align: center; }
 .acta-lugar { text-align: right; color: var(--ink-2); }
@@ -62,6 +82,19 @@
 .firma-nombre { font-weight: 700; min-height: 1.45em; }
 .firma-cargo { color: var(--ink-2); font-size: 3.2mm; min-height: 1.45em; }
 
+/* Fotos del estado de entrega: tres por fila, recortadas al mismo formato */
+.acta-fotos-lista { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3mm; margin: 0; padding: 0; list-style: none; }
+.acta-fotos-lista li { display: grid; gap: 1mm; break-inside: avoid; }
+.acta-fotos-lista img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 0.3mm solid var(--line);
+  background: var(--ground);
+}
+.acta-fotos-lista span { color: var(--ink-2); font-size: 2.8mm; font-variant-numeric: tabular-nums; }
+
 .acta-devolucion { margin-top: 4mm; padding-top: 4mm; border-top: 0.5mm dashed var(--line); }
 
 .acta-pie {
@@ -78,7 +111,8 @@
 @media (max-width: 640px) {
   .acta { padding: var(--s-4); font-size: 0.9375rem; }
   .acta-banda { grid-template-columns: auto minmax(0, 1fr); }
-  .acta-numero { grid-column: 1 / -1; }
+  .acta-numero { grid-column: 1 / -1; grid-row: 1; }
+  .acta-fotos-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .acta-datos, .acta-datos div { grid-template-columns: minmax(0, 1fr); gap: 1mm; }
   .acta-lugar { text-align: left; }
   .firmas { gap: 8mm; }

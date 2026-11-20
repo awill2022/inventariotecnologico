@@ -39,7 +39,7 @@ $indicadores = [
 
 <?php if ($sinPersona): ?>
     <div class="notice notice--warn" role="note">
-        <p>Tu cuenta no está enlazada a una persona activa, así que no puedes tomar trabajos. Pide al administrador que la revise.</p>
+        <p>Tu cuenta no está enlazada a una persona activa: no puedes tomar trabajos. Contacta al administrador.</p>
     </div>
 <?php endif; ?>
 
@@ -63,14 +63,13 @@ $indicadores = [
             </a>
         <?php endif; ?>
     </div>
-    <p class="section-note">Los docentes reportan fallas desde su página. Atiende primero los más antiguos.</p>
+    <p class="section-note">Atiende primero los más antiguos.</p>
 
     <?php if (!$filas): ?>
         <div class="empty">
             <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
             <div>
                 <p class="empty-title">No hay reportes de falla pendientes.</p>
-                <p>Cuando un docente reporte una falla, aparecerá aquí.</p>
             </div>
         </div>
     <?php else: ?>
@@ -87,12 +86,12 @@ $indicadores = [
                 ?>
                 <li class="tarjeta-reporte">
                     <div class="tarjeta-reporte-cabecera">
-                        <a class="tarjeta-reporte-numero" href="<?= View::url("/mantenimientos/$id") ?>"><?= Mantenimiento::numero($id) ?></a>
+                        <a class="tarjeta-reporte-numero" href="<?= View::url(Navegacion::desde("/mantenimientos/$id")) ?>"><?= Mantenimiento::numero($id) ?></a>
                         <time datetime="<?= View::e($r['creado_en']) ?>"><?= View::e(Formato::relativa($r['creado_en'])) ?></time>
                     </div>
 
                     <p class="tarjeta-reporte-equipo">
-                        <a href="<?= View::url("/equipos/$equipoId") ?>"><?= View::e($r['codigo']) ?></a>
+                        <a href="<?= View::url(Navegacion::desde("/equipos/$equipoId")) ?>"><?= View::e($r['codigo']) ?></a>
                         · <?= View::e($r['equipo']) ?>
                         <?php if ($r['ubicacion']): ?><span class="sub"><?= View::e($r['ubicacion']) ?></span><?php endif; ?>
                     </p>
@@ -122,12 +121,12 @@ $indicadores = [
 
                     <?php if ($ocupado): ?>
                         <p class="tarjeta-reporte-aviso">
-                            El equipo ya está en mantenimiento con
-                            <a href="<?= View::url("/mantenimientos/{$r['en_proceso_id']}") ?>"><?= Mantenimiento::numero((int) $r['en_proceso_id']) ?></a>:
-                            este reporte se cierra cuando ese trabajo termine.
+                            En mantenimiento con
+                            <a href="<?= View::url(Navegacion::desde("/mantenimientos/{$r['en_proceso_id']}")) ?>"><?= Mantenimiento::numero((int) $r['en_proceso_id']) ?></a>:
+                            se cierra al terminar ese trabajo.
                         </p>
                     <?php elseif ($deBaja): ?>
-                        <p class="tarjeta-reporte-aviso">El equipo está dado de baja: abre el reporte para cancelarlo.</p>
+                        <p class="tarjeta-reporte-aviso">Equipo dado de baja: abre el reporte para cancelarlo.</p>
                     <?php endif; ?>
 
                     <div class="tarjeta-reporte-acciones">
@@ -140,7 +139,7 @@ $indicadores = [
                                 </button>
                             </form>
                         <?php endif; ?>
-                        <a class="btn btn-outline" href="<?= View::url("/mantenimientos/$id") ?>">
+                        <a class="btn btn-outline" href="<?= View::url(Navegacion::desde("/mantenimientos/$id")) ?>">
                             Ver detalle<span class="sr-only"> de <?= Mantenimiento::numero($id) ?></span>
                         </a>
                     </div>
@@ -163,7 +162,6 @@ $indicadores = [
             <svg class="icon" aria-hidden="true"><use href="#i-wrench"/></svg>
             <div>
                 <p class="empty-title">No tienes trabajos en curso ni programados.</p>
-                <p>Cuando tomes un reporte o te asignen un mantenimiento, lo verás aquí.</p>
             </div>
         </div>
     <?php else: ?>
@@ -175,7 +173,7 @@ $indicadores = [
                 $atrasado = $t['estado'] === 'programado' && $t['fecha_programada'] && $t['fecha_programada'] < $hoy;
                 ?>
                 <li>
-                    <a class="trabajo" href="<?= View::url("/mantenimientos/$id") ?>">
+                    <a class="trabajo" href="<?= View::url(Navegacion::desde("/mantenimientos/$id")) ?>">
                         <span class="trabajo-texto">
                             <span class="trabajo-titulo">
                                 <?= Mantenimiento::numero($id) ?> · <?= View::e($t['codigo']) ?>

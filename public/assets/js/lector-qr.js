@@ -47,8 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (camaraEnVivo) {
       iniciarCamara();
     } else {
-      modoFoto('Desde esta dirección el navegador no deja abrir la cámara en vivo. ' +
-               'Toma una foto del código QR y la leemos.');
+      modoFoto('Cámara en vivo no disponible en esta dirección. Toma una foto del QR.');
     }
   });
 
@@ -70,7 +69,7 @@ document.addEventListener('DOMContentLoaded', function () {
     clearTimeout(demora);
     demora = setTimeout(function () {
       if (dialogo.open && !flujo) {
-        modoFoto('Si el navegador te pide permiso, acéptalo para usar la cámara. También puedes tomar una foto del código QR.');
+        modoFoto('Acepta el permiso de la cámara o toma una foto del QR.');
       }
     }, 5000);
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
@@ -151,7 +150,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return true;
     }
     esperaHasta = Date.now() + 2000;
-    decir('Ese código no es de una etiqueta del inventario. Prueba con el QR de la etiqueta patrimonial.');
+    decir('Ese QR no es de una etiqueta del inventario.');
     return false;
   }
 
@@ -166,7 +165,7 @@ document.addEventListener('DOMContentLoaded', function () {
       URL.revokeObjectURL(url);
       var texto = leer(img, img.naturalWidth, img.naturalHeight, 'attemptBoth');
       if (!texto) {
-        decir('No encontramos un código QR en la foto. Acércate más: el código debe verse completo y nítido.');
+        decir('No se detectó un QR. Acércate: debe verse completo y nítido.');
       } else {
         procesar(texto);
       }

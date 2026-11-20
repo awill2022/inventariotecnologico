@@ -81,7 +81,7 @@ final class MovimientoController extends Controller
             'id'         => null,
             'accion'     => '/movimientos',
             'encabezado' => 'Registrar traslado',
-            'intro'      => 'Cambia la ubicación de un equipo sin entregarlo a nadie. Si llega a una bodega queda «En bodega»; a otro lugar, «En uso».',
+            'intro'      => 'Cambio de ubicación sin entrega. A bodega queda «En bodega»; a otro lugar, «En uso».',
             'aviso'      => $aviso,
             'boton'      => 'Registrar traslado',
             'campos'     => $this->campos(),
@@ -161,8 +161,7 @@ final class MovimientoController extends Controller
     {
         return [
             ['nombre' => 'equipo_id', 'etiqueta' => 'Equipo', 'tipo' => 'select', 'requerido' => true, 'entero' => true,
-             'opciones' => (new Equipo())->opciones(false),
-             'ayuda' => 'Junto a cada equipo se ve dónde está ahora.'],
+             'opciones' => (new Equipo())->opciones(false)],
             ['nombre' => 'destino_id', 'etiqueta' => 'Nueva ubicación', 'tipo' => 'select', 'requerido' => true, 'entero' => true,
              'opciones' => (new Ubicacion())->opcionesConSede()],
             ['nombre' => 'fecha', 'etiqueta' => 'Fecha y hora del traslado', 'tipo' => 'fechahora', 'requerido' => true,

@@ -95,9 +95,9 @@ final class Movimiento extends Model
         $params = [];
 
         if ($f['q'] !== '') {
-            $where[]     = '(e.codigo LIKE :q1 OR e.codigo_patrimonial LIKE :q2 OR e.nombre LIKE :q3)';
+            $where[]     = '(e.codigo LIKE :q1 OR e.nombre LIKE :q3)';
             $like        = '%' . addcslashes($f['q'], '%_\\') . '%';
-            $params     += [':q1' => $like, ':q2' => $like, ':q3' => $like];
+            $params     += [':q1' => $like, ':q3' => $like];
         }
         if ($f['equipo'] !== null) {
             $where[]           = 'm.equipo_id = :equipo';
@@ -144,6 +144,6 @@ final class Movimiento extends Model
             $params
         );
 
-        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas];
+        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas, 'por_pagina' => $porPagina];
     }
 }

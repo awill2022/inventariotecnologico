@@ -43,6 +43,7 @@ foreach ($catalogos as $ruta => $controlador) {
 // Mi perfil: todos los roles (con clave temporal, es lo único disponible)
 $router->get('/perfil',        [PerfilController::class, 'inicio'],      ['*']);
 $router->post('/perfil/clave', [PerfilController::class, 'cambiarClave'], ['*']);
+$router->post('/perfil/dispositivos/olvidar', [PerfilController::class, 'olvidarDispositivos'], ['consulta']);
 
 // Personas: el panel las consulta; administrador e inventario las gestionan
 $gestionPersonas = ['administrador', 'inventario'];
@@ -103,7 +104,8 @@ $router->get('/movimientos/nuevo',  [MovimientoController::class, 'nuevo'],   Mo
 $router->post('/movimientos',       [MovimientoController::class, 'guardar'], MovimientoController::GESTIONAR);
 
 // Mantenimientos: el panel los consulta; administrador y técnico los gestionan; solo el administrador asigna técnico
-$router->get('/mantenimientos',                                [MantenimientoController::class, 'index'],          MantenimientoController::VER);
+$router->post('/notificaciones/leer',                          [NotificacionController::class, 'leer'],            MantenimientoController::GESTIONAR);
+$router->get('/mantenimientos',                            [MantenimientoController::class, 'index'],          MantenimientoController::VER);
 $router->get('/mantenimientos/nuevo',                          [MantenimientoController::class, 'nuevo'],          MantenimientoController::GESTIONAR);
 $router->post('/mantenimientos',                               [MantenimientoController::class, 'guardar'],        MantenimientoController::GESTIONAR);
 $router->get('/mantenimientos/{id}',                           [MantenimientoController::class, 'ver'],            MantenimientoController::VER);
@@ -129,9 +131,11 @@ $router->get('/repuestos/{id}/stock',     [RepuestoController::class, 'stock'], 
 $router->post('/repuestos/{id}/stock',    [RepuestoController::class, 'agregarStock'], RepuestoController::GESTIONAR);
 
 // Página pública del QR de la etiqueta: cualquiera ve la ficha técnica del equipo;
-// para reportar una falla pide iniciar sesión (lo controla QrController) y solo deja al docente a cargo
-$router->get('/q/{token}',          [QrController::class, 'ver']);
-$router->get('/q/{token}/reportar', [QrController::class, 'reportar']);
+// para reportar una falla exige sesión o dispositivo recordado (lo controla QrController) y solo deja al docente a cargo
+$router->get('/q/{token}',           [QrController::class, 'ver']);
+$router->get('/q/{token}/reportar',  [QrController::class, 'reportar']);
+$router->post('/q/{token}/reportar', [QrController::class, 'enviar']);
+$router->post('/q/{token}/olvidar',  [QrController::class, 'olvidar']);
 
 // Archivos: la descarga revisa el permiso según a qué está enlazado el archivo (ArchivoController)
 $router->get('/archivos/{id}',            [ArchivoController::class, 'descargar'], ['*']);
@@ -142,6 +146,13 @@ $router->get('/asignaciones/{id}/adjuntos',  [ArchivoController::class, 'asignac
 $router->post('/asignaciones/{id}/adjuntos', [ArchivoController::class, 'subirAsignacion'], AsignacionController::GESTIONAR);
 $router->get('/movimientos/{id}/adjuntos',   [ArchivoController::class, 'movimiento'],      MovimientoController::VER);
 $router->post('/movimientos/{id}/adjuntos',  [ArchivoController::class, 'subirMovimiento'], MovimientoController::GESTIONAR);
+
+// Reportes: solo administrador e inventario (Sprint 8)
+$router->get('/reportes',                [ReporteController::class, 'index'],         ReporteController::VER);
+$router->get('/reportes/equipo',         [ReporteController::class, 'buscarEquipo'],  ReporteController::VER);
+$router->get('/reportes/equipos/{id}',   [ReporteController::class, 'equipo'],        ReporteController::VER);
+$router->get('/reportes/general',        [ReporteController::class, 'general'],       ReporteController::VER);
+$router->get('/reportes/general/csv',    [ReporteController::class, 'csv'],           ReporteController::VER);
 
 // Auditoría: solo el administrador (Sprint 7)
 $router->get('/auditoria', [AuditoriaController::class, 'index'], AuditoriaController::VER);

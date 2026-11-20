@@ -1,7 +1,7 @@
 <?php
 /**
  * Convierte un equipo (con sus mantenimientos y especificaciones) en los datos
- * que dibuja la etiqueta patrimonial de la vista docente/inicio.
+ * que dibuja la etiqueta del equipo de la vista docente/inicio.
  */
 final class EtiquetaEquipo
 {
@@ -24,13 +24,12 @@ final class EtiquetaEquipo
             'id'          => (int) $equipo['id'],
             'dom_id'      => 'eq-' . $equipo['codigo'],
             'codigo'      => $equipo['codigo'],
-            'patrimonial' => $equipo['codigo_patrimonial'],
             'qr_url'      => View::absoluteUrl('/q/' . $equipo['qr_token']),
             'nombre'      => $equipo['nombre'],
             'modelo'      => self::lineaModelo($equipo),
             'estado'      => $equipo['estado_operativo'],
             'buscar'      => implode(' ', array_filter([
-                $equipo['codigo'], $equipo['codigo_patrimonial'], $equipo['numero_serie'],
+                $equipo['codigo'], $equipo['numero_serie'],
                 $equipo['marca'], $equipo['modelo'], $equipo['nombre'], $equipo['categoria'],
             ])),
             'meta'        => self::meta($equipo, $abierto, $ultimo, $hoy),

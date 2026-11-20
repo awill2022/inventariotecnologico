@@ -21,16 +21,34 @@ final class AuthController extends Controller
             $this->redirect(Auth::home());
         }
 
-        $espera = LoginThrottle::segundosRestantes();
+        // «Usar otra cuenta»: descarta el usuario propuesto desde el QR
+        if (isset($_GET['otra'])) {
+            Session::pull('login_sugerido');
+            $this->redirect('/login');
+        }
+
+        $espera   = LoginThrottle::segundosRestantes();
+        $desdeQr  = self::vieneDelQr();
+        $sugerido = $desdeQr ? Session::get('login_sugerido') : null;
 
         $this->view('auth/login', [
             'titulo'    => 'Iniciar sesión',
             'error'     => $espera ? self::mensajeBloqueo($espera) : Session::flash('error'),
             'bloqueado' => $espera > 0,
             'errores'   => Session::flash('errores') ?? [],
-            'usuario'   => Session::flash('old_usuario') ?? '',
+            'usuario'   => $sugerido['usuario'] ?? Session::flash('old_usuario') ?? '',
+            'sugerido'  => $sugerido,
+            'recordar'  => $desdeQr,
+            'dias'      => DispositivoQr::dias(),
             'csrf'      => Session::csrfToken(),
         ], 'auth');
+    }
+
+    /** El login lo pidió el reporte de falla de un QR (Auth::pedirLogin guardó /q/...). */
+    private static function vieneDelQr(): bool
+    {
+        $destino = Session::get('tras_login');
+        return is_string($destino) && str_starts_with($destino, '/q/');
     }
 
     /** POST /login */
@@ -74,7 +92,19 @@ final class AuthController extends Controller
         }
 
         LoginThrottle::reiniciar();
+        $recordar = ($_POST['recordar'] ?? '') === '1' && self::vieneDelQr();
+        Session::pull('login_sugerido');
         Auth::login($cuenta);
+
+        // Recordar el dispositivo para reportar por QR: solo docentes con clave propia
+        // (con clave temporal no tendría sentido: al cambiarla se olvidan los dispositivos)
+        if ($recordar && $cuenta['rol'] === 'consulta' && !Auth::debeCambiarClave()) {
+            try {
+                DispositivoQr::recordar($cuenta);
+            } catch (PDOException $e) {
+                error_log('[login.recordar] ' . $e->getMessage());
+            }
+        }
 
         $destino = Auth::home();
         if ($destino === null) {

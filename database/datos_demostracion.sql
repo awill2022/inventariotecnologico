@@ -12,6 +12,10 @@
 -- * Sprint 7: segunda sede (Sede Norte) con 5 equipos, categoría Redes,
 --   agenda de mantenimientos con fechas relativas a hoy (uno atrasado y
 --   varios próximos) y filas de auditoría de ejemplo para el visor.
+-- * Antigüedad (migración 006): vida útil por categoría, año de algunos
+--   equipos y un computador donado con procesador sin Windows 11, para
+--   ver los niveles Nuevo, Seminuevo, En uso y Por renovar.
+--   Requiere las migraciones 001 a 006.
 -- * Se puede ejecutar varias veces: los equipos demo (códigos EQ-...)
 --   se actualizan y sus asignaciones, movimientos, mantenimientos,
 --   especificaciones, componentes y adjuntos se vuelven a crear (los reportes
@@ -124,6 +128,18 @@ UPDATE categorias SET prefijo = CASE nombre
  WHERE prefijo IS NULL
    AND nombre IN ('Computadores', 'Portátiles', 'Impresoras', 'Audiovisuales', 'Simulación clínica', 'Monitores', 'Redes');
 
+-- Vida útil de cada categoría, con la que se calcula la antigüedad de sus equipos (migración 006)
+UPDATE categorias SET vida_util_anios = CASE nombre
+    WHEN 'Computadores'       THEN 6
+    WHEN 'Portátiles'         THEN 5
+    WHEN 'Impresoras'         THEN 7
+    WHEN 'Audiovisuales'      THEN 8
+    WHEN 'Simulación clínica' THEN 10
+    WHEN 'Monitores'          THEN 7
+    WHEN 'Redes'              THEN 7
+  END
+ WHERE nombre IN ('Computadores', 'Portátiles', 'Impresoras', 'Audiovisuales', 'Simulación clínica', 'Monitores', 'Redes');
+
 -- ---------- Personal de apoyo ----------
 -- Las versiones anteriores del seed usaban 'DEMO-TEC-01' y 'DEMO-INV-01'; se pasan a cédulas válidas.
 UPDATE personas SET identificacion = '0603456781' WHERE identificacion = 'DEMO-TEC-01';
@@ -141,55 +157,59 @@ INSERT IGNORE INTO usuarios (persona_id, usuario, clave_hash, rol) VALUES
  (@paul,  'paul',  '1234', 'inventario');
 
 -- ---------- Equipos ----------
-INSERT INTO equipos (codigo, codigo_patrimonial, qr_token, categoria_id, area_propietaria_id, ubicacion_actual_id,
+INSERT INTO equipos (codigo, qr_token, categoria_id, area_propietaria_id, ubicacion_actual_id,
                      nombre, marca, modelo, numero_serie, fecha_adquisicion, proveedor, origen,
                      fecha_fin_garantia, estado_operativo, estado_inventario, creado_por)
 VALUES
- ('EQ-LAB-0142', '2023-INF-0142', '7f3a91c2e8d04b6aa1c95e0f2d7b8c13', (SELECT id FROM categorias WHERE nombre = 'Computadores'),
+ ('EQ-LAB-0142', '7f3a91c2e8d04b6aa1c95e0f2d7b8c13', (SELECT id FROM categorias WHERE nombre = 'Computadores'),
   @a_sw, @u_lab2, 'Computador de escritorio', 'Dell', 'OptiPlex 7010', 'CZC3247LQX', '2023-03-15', 'Compudel S.A.', 'compra',
   '2026-03-15', 'operativo', 'activo', @admin),
- ('EQ-NB-0217', '2024-INF-0217', 'b21d0e6f93a74c58be0a17d4c3f2965e', (SELECT id FROM categorias WHERE nombre = 'Portátiles'),
+ ('EQ-NB-0217', 'b21d0e6f93a74c58be0a17d4c3f2965e', (SELECT id FROM categorias WHERE nombre = 'Portátiles'),
   @a_ti, @u_doc, 'Laptop', 'Lenovo', 'ThinkPad E14 Gen 5', 'PF3K9TQ2', '2024-03-04', 'Lenovo Ecuador', 'compra',
   '2027-03-04', 'con_fallas', 'activo', @admin),
- ('EQ-IMP-0058', '2022-OFI-0058', '4c8e2a0b7d1f46e39a5c06b81e2d7f40', (SELECT id FROM categorias WHERE nombre = 'Impresoras'),
+ ('EQ-IMP-0058', '4c8e2a0b7d1f46e39a5c06b81e2d7f40', (SELECT id FROM categorias WHERE nombre = 'Impresoras'),
   @a_enf, @u_enf, 'Impresora láser', 'HP', 'LaserJet Pro M404dn', 'VNB3R41207', '2022-08-10', 'Tecnomega', 'compra',
   '2024-08-10', 'en_mantenimiento', 'activo', @admin),
- ('EQ-PRY-0031', '2021-AUD-0031', 'e95a3d71c0b24f8e86d2a4f07c1b3e59', (SELECT id FROM categorias WHERE nombre = 'Audiovisuales'),
+ ('EQ-PRY-0031', 'e95a3d71c0b24f8e86d2a4f07c1b3e59', (SELECT id FROM categorias WHERE nombre = 'Audiovisuales'),
   @a_av, @u_204, 'Proyector', 'Epson', 'PowerLite E20', 'X5JK2201843', '2021-05-20', NULL, 'donacion',
   NULL, 'operativo', 'activo', @admin),
- ('EQ-SIM-0009', '2025-ENF-0009', '0a6f5e2c9b8d47137e4a1c3d5f60b28a', (SELECT id FROM categorias WHERE nombre = 'Simulación clínica'),
+ ('EQ-SIM-0009', '0a6f5e2c9b8d47137e4a1c3d5f60b28a', (SELECT id FROM categorias WHERE nombre = 'Simulación clínica'),
   @a_enf, @u_sim, 'Simulador de signos vitales', 'MedSim', 'VS-220', 'MSA-VS-220931', '2025-01-20', 'MedSim Andina', 'compra',
   '2026-11-30', 'operativo', 'activo', @admin),
- ('EQ-MON-0144', '2023-INF-0144', 'c6a1f8e03d2b4975a0e8c3f1b6d2a047', (SELECT id FROM categorias WHERE nombre = 'Monitores'),
+ ('EQ-MON-0144', 'c6a1f8e03d2b4975a0e8c3f1b6d2a047', (SELECT id FROM categorias WHERE nombre = 'Monitores'),
   @a_sw, @u_lab1, 'Monitor 24 pulgadas', 'Samsung', 'S24R350', '0Z7JH4LT600144', '2023-04-01', 'Compudel S.A.', 'compra',
   '2025-04-01', 'operativo', 'activo', @admin),
  -- En bodega, sin asignar (Sprint 3)
- ('EQ-NB-0230', '2026-INF-0230', '3d9b6e21f0a84c7e95b1d2c4a6f8e013', (SELECT id FROM categorias WHERE nombre = 'Portátiles'),
+ ('EQ-NB-0230', '3d9b6e21f0a84c7e95b1d2c4a6f8e013', (SELECT id FROM categorias WHERE nombre = 'Portátiles'),
   @a_ti, @u_bod, 'Laptop', 'HP', 'ProBook 450 G10', '5CD4281KJ9', '2026-09-22', 'Tecnomega', 'compra',
   '2029-09-22', 'operativo', 'en_bodega', @admin),
- ('EQ-AV-0040', NULL, '8a2c4e6f1b3d4f5a9c7e0b2d4f6a8c1e', (SELECT id FROM categorias WHERE nombre = 'Audiovisuales'),
+ ('EQ-AV-0040', '8a2c4e6f1b3d4f5a9c7e0b2d4f6a8c1e', (SELECT id FROM categorias WHERE nombre = 'Audiovisuales'),
   @a_av, @u_bod, 'Parlante portátil', 'JBL', 'EON One Compact', 'JBL-EON1C-5521', '2025-06-12', NULL, 'donacion',
   NULL, 'con_fallas', 'en_bodega', @admin),
  -- Dado de baja (migración 001)
- ('EQ-IMP-0012', '2016-OFI-0012', 'f1e2d3c4b5a6478990a1b2c3d4e5f607', (SELECT id FROM categorias WHERE nombre = 'Impresoras'),
+ ('EQ-IMP-0012', 'f1e2d3c4b5a6478990a1b2c3d4e5f607', (SELECT id FROM categorias WHERE nombre = 'Impresoras'),
   @a_enf, @u_bod, 'Impresora de inyección', 'Epson', 'L355', 'S2AK100512', '2016-02-15', NULL, 'compra',
   NULL, 'inoperativo', 'de_baja', @admin),
  -- Sprint 7: equipos de la Sede Norte (red, laboratorio y bodega)
- ('EQ-RED-0007', '2025-RED-0007', '95af5b380ba517dc3601a61a35475763', (SELECT id FROM categorias WHERE nombre = 'Redes'),
+ ('EQ-RED-0007', '95af5b380ba517dc3601a61a35475763', (SELECT id FROM categorias WHERE nombre = 'Redes'),
   @a_red, @u_red, 'Switch de 24 puertos', 'Cisco', 'CBS250-24T-4G', 'FOC2547Y0QK', '2025-08-18', 'Comware', 'compra',
   '2028-08-18', 'operativo', 'activo', @admin),
- ('EQ-RED-0011', '2025-RED-0011', '90453332487d7d4d9b0e078dacce3557', (SELECT id FROM categorias WHERE nombre = 'Redes'),
+ ('EQ-RED-0011', '90453332487d7d4d9b0e078dacce3557', (SELECT id FROM categorias WHERE nombre = 'Redes'),
   @a_red, @u_105, 'Punto de acceso inalámbrico', 'Ubiquiti', 'U6 Lite', 'UBNT-U6L-7A21C9', '2025-08-18', 'Comware', 'compra',
   '2026-12-18', 'con_fallas', 'activo', @admin),
- ('EQ-PC-0310', '2025-INF-0310', '7d5396982068bafdad0446b6e93aac50', (SELECT id FROM categorias WHERE nombre = 'Computadores'),
+ ('EQ-PC-0310', '7d5396982068bafdad0446b6e93aac50', (SELECT id FROM categorias WHERE nombre = 'Computadores'),
   @a_red, @u_red, 'Computador de escritorio', 'Lenovo', 'ThinkCentre M70s Gen 4', 'MJ0K7A31', '2025-09-01', 'Lenovo Ecuador', 'compra',
   '2028-09-01', 'operativo', 'activo', @admin),
- ('EQ-PC-0311', '2025-INF-0311', 'e902775de4dd3f8e696fac19997dc3d5', (SELECT id FROM categorias WHERE nombre = 'Computadores'),
+ ('EQ-PC-0311', 'e902775de4dd3f8e696fac19997dc3d5', (SELECT id FROM categorias WHERE nombre = 'Computadores'),
   @a_red, @u_red, 'Computador de escritorio', 'Lenovo', 'ThinkCentre M70s Gen 4', 'MJ0K7A44', '2025-09-01', 'Lenovo Ecuador', 'compra',
   '2028-09-01', 'inoperativo', 'activo', @admin),
- ('EQ-MON-0150', '2025-INF-0150', 'd0139d8db0ed4f60aeec11b774e8fa3e', (SELECT id FROM categorias WHERE nombre = 'Monitores'),
+ ('EQ-MON-0150', 'd0139d8db0ed4f60aeec11b774e8fa3e', (SELECT id FROM categorias WHERE nombre = 'Monitores'),
   @a_red, @u_bodn, 'Monitor 22 pulgadas', 'LG', '22MK430H', '507NTPC1B150', '2025-09-01', 'Compudel S.A.', 'compra',
-  '2027-09-01', 'operativo', 'en_bodega', @admin)
+  '2027-09-01', 'operativo', 'en_bodega', @admin),
+ -- Antigüedad (migración 006): computador donado en 2024 pero fabricado en 2017, con procesador sin Windows 11
+ ('EQ-PC-0098', '2b7e4c19a0d34f6e8c51b9a7d3e0f284', (SELECT id FROM categorias WHERE nombre = 'Computadores'),
+  @a_red, @u_bodn, 'Computador de escritorio', 'HP', 'ProDesk 600 G3', 'MXL7281QZD', '2024-02-10', NULL, 'donacion',
+  NULL, 'operativo', 'en_bodega', @admin)
 ON DUPLICATE KEY UPDATE
   categoria_id = VALUES(categoria_id), area_propietaria_id = VALUES(area_propietaria_id),
   ubicacion_actual_id = VALUES(ubicacion_actual_id), nombre = VALUES(nombre), marca = VALUES(marca),
@@ -210,13 +230,24 @@ SET @e_ap   := (SELECT id FROM equipos WHERE codigo = 'EQ-RED-0011');
 SET @e_pc10 := (SELECT id FROM equipos WHERE codigo = 'EQ-PC-0310');
 SET @e_pc11 := (SELECT id FROM equipos WHERE codigo = 'EQ-PC-0311');
 SET @e_mon2 := (SELECT id FROM equipos WHERE codigo = 'EQ-MON-0150');
+SET @e_pc98 := (SELECT id FROM equipos WHERE codigo = 'EQ-PC-0098');
+
+-- Año del equipo (migración 006). Los demás se calculan con su fecha de adquisición.
+-- EQ-NB-0230 queda sin año a propósito: su ficha sugiere 2023 por el procesador (i7-1355U).
+UPDATE equipos SET anio_equipo = CASE codigo
+    WHEN 'EQ-LAB-0142' THEN 2023
+    WHEN 'EQ-NB-0217'  THEN 2023
+    WHEN 'EQ-PRY-0031' THEN 2017
+    WHEN 'EQ-PC-0098'  THEN 2017
+  END
+ WHERE codigo IN ('EQ-LAB-0142', 'EQ-NB-0217', 'EQ-PRY-0031', 'EQ-PC-0098');
 
 UPDATE equipos SET fecha_baja = '2026-06-30', motivo_baja = 'Cabezal dañado; la reparación cuesta más que un equipo nuevo.'
  WHERE id = @e_baj;
 
 -- ---------- Limpiar el historial demo antes de recrearlo ----------
 SET @demo := CONCAT_WS(',', @e_lab, @e_nb, @e_imp, @e_pry, @e_sim, @e_mon, @e_nb2, @e_av, @e_baj,
-                         @e_sw, @e_ap, @e_pc10, @e_pc11, @e_mon2);
+                         @e_sw, @e_ap, @e_pc10, @e_pc11, @e_mon2, @e_pc98);
 -- Adjuntos (fotos de reportes, actas firmadas) del historial demo: se quitan antes que su registro.
 -- El archivo físico queda en storage/archivos; se puede borrar a mano.
 DELETE FROM archivos
@@ -250,7 +281,14 @@ INSERT INTO especificaciones (equipo_id, atributo, valor) VALUES
  (@e_sim, 'Componentes', 'Brazalete adulto, sensor SpO₂, adaptador'),
  (@e_nb2, 'Procesador', 'Intel Core i7-1355U'),
  (@e_nb2, 'Memoria RAM', '16 GB DDR4'),
- (@e_nb2, 'Almacenamiento', 'SSD 1 TB');
+ (@e_nb2, 'Almacenamiento', 'SSD 1 TB'),
+ (@e_pc98, 'Procesador', 'Intel Core i5-7500'),
+ (@e_pc98, 'Memoria RAM', '8 GB DDR4'),
+ (@e_pc98, 'Almacenamiento', 'HDD 500 GB'),
+ (@e_pc98, 'Sistema operativo', 'Windows 10 Pro');
+
+-- Procesador sin soporte para Windows 11 (lo calcula el sistema al guardar especificaciones)
+UPDATE equipos SET cpu_sin_win11 = (id = @e_pc98) WHERE FIND_IN_SET(id, @demo);
 
 -- ---------- Componentes ----------
 INSERT INTO componentes (equipo_id, tipo, marca, modelo, numero_serie, capacidad, fecha_instalacion, fecha_retiro, observaciones) VALUES
@@ -283,7 +321,8 @@ INSERT INTO movimientos (equipo_id, ubicacion_origen_id, ubicacion_destino_id, f
  (@e_ap,   NULL, @u_105,  '2025-08-20 10:15:00', 'Ingreso al inventario', NULL, @admin),
  (@e_pc10, NULL, @u_red,  '2025-09-03 09:00:00', 'Ingreso al inventario', NULL, @admin),
  (@e_pc11, NULL, @u_red,  '2025-09-03 09:05:00', 'Ingreso al inventario', NULL, @admin),
- (@e_mon2, NULL, @u_bodn, '2025-09-03 09:10:00', 'Ingreso al inventario', NULL, @admin);
+ (@e_mon2, NULL, @u_bodn, '2025-09-03 09:10:00', 'Ingreso al inventario', NULL, @admin),
+ (@e_pc98, NULL, @u_bodn, '2024-02-12 09:00:00', 'Ingreso al inventario', NULL, @admin);
 
 -- ---------- Mantenimientos ----------
 INSERT INTO mantenimientos (equipo_id, tecnico_id, tipo, fecha_programada, fecha_inicio, fecha_fin,
@@ -320,20 +359,20 @@ INSERT INTO mantenimientos (equipo_id, tecnico_id, tipo, fecha_programada, fecha
 
 -- ---------- Repuestos (Sprint 5, migración 003) ----------
 -- El stock se vuelve a fijar en cada ejecución; ya descuenta lo usado abajo.
-INSERT INTO repuestos (codigo, nombre, descripcion, unidad, stock, stock_minimo, costo_referencial, activo) VALUES
- ('RAM-DDR4-8',   'Memoria RAM DDR4 8 GB',          'Módulo DIMM 3200 MHz para computadores de escritorio', 'unidad', 4, 2, 35.50, 1),
- ('SSD-512',      'Disco SSD 512 GB',               'SATA 2,5 pulgadas',                                    'unidad', 2, 1, 48.00, 1),
- ('PASTA-TERM',   'Pasta térmica',                  'Jeringa de 4 g',                                       'frasco', 5, 2, 6.25, 1),
- ('KIT-LIMP',     'Kit de limpieza electrónica',    'Aire comprimido, alcohol isopropílico y paños',        'kit',    1, 2, 12.00, 1),
- ('RODILLO-HP',   'Rodillo de arrastre de impresora', 'Compatible con HP LaserJet Pro',                    'unidad', 0, 1, 18.75, 1)
+INSERT INTO repuestos (codigo, nombre, descripcion, unidad, stock, stock_minimo, activo) VALUES
+ ('RAM-DDR4-8',   'Memoria RAM DDR4 8 GB',          'Módulo DIMM 3200 MHz para computadores de escritorio', 'unidad', 4, 2, 1),
+ ('SSD-512',      'Disco SSD 512 GB',               'SATA 2,5 pulgadas',                                    'unidad', 2, 1, 1),
+ ('PASTA-TERM',   'Pasta térmica',                  'Jeringa de 4 g',                                       'frasco', 5, 2, 1),
+ ('KIT-LIMP',     'Kit de limpieza electrónica',    'Aire comprimido, alcohol isopropílico y paños',        'kit',    1, 2, 1),
+ ('RODILLO-HP',   'Rodillo de arrastre de impresora', 'Compatible con HP LaserJet Pro',                    'unidad', 0, 1, 1)
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), descripcion = VALUES(descripcion), unidad = VALUES(unidad),
-  stock = VALUES(stock), stock_minimo = VALUES(stock_minimo), costo_referencial = VALUES(costo_referencial), activo = 1;
+  stock = VALUES(stock), stock_minimo = VALUES(stock_minimo), activo = 1;
 
 SET @m_imp := (SELECT id FROM mantenimientos WHERE equipo_id = @e_imp AND estado = 'en_proceso' ORDER BY id DESC LIMIT 1);
 SET @m_sim := (SELECT id FROM mantenimientos WHERE equipo_id = @e_sim AND estado = 'finalizado' ORDER BY id DESC LIMIT 1);
-INSERT INTO mantenimiento_repuestos (mantenimiento_id, repuesto_id, cantidad, costo_unitario, detalle) VALUES
- (@m_imp, (SELECT id FROM repuestos WHERE codigo = 'RODILLO-HP'), 1, 18.75, 'Reemplazo del rodillo desgastado'),
- (@m_sim, (SELECT id FROM repuestos WHERE codigo = 'KIT-LIMP'),   1, 12.00, NULL);
+INSERT INTO mantenimiento_repuestos (mantenimiento_id, repuesto_id, cantidad, detalle) VALUES
+ (@m_imp, (SELECT id FROM repuestos WHERE codigo = 'RODILLO-HP'), 1, 'Reemplazo del rodillo desgastado'),
+ (@m_sim, (SELECT id FROM repuestos WHERE codigo = 'KIT-LIMP'),   1, NULL);
 
 -- ---------- Auditoría de ejemplo (Sprint 7) ----------
 -- Los datos de este script no pasan por la aplicación, así que no dejan auditoría.

@@ -87,19 +87,23 @@ final class EquipoController extends Controller
             $this->volverAlFormulario('/equipos/nuevo', $datos, []);
         }
 
-        Session::flash('ok', "Se registró el equipo {$datos['codigo']} en bodega. Ya puedes imprimir su etiqueta.");
+        Session::flash('ok', "Se registró el equipo {$datos['codigo']} en bodega. Ya puedes imprimir la etiqueta.");
         $this->redirect("/equipos/$id");
     }
 
     /** GET /equipos/{id} */
     public function ver(int $id): void
     {
-        $equipo = $this->cargar($id);
+        $equipo           = $this->cargar($id);
+        $especificaciones = (new Especificacion())->deEquipo($id);
 
         $this->view('equipos/ver', [
             'titulo'           => $equipo['codigo'],
             'e'                => $equipo,
-            'especificaciones' => (new Especificacion())->deEquipo($id),
+            // El técnico no tiene listado de equipos: sin origen conocido vuelve a sus mantenimientos
+            'volver'           => Navegacion::ficha("la ficha de {$equipo['codigo']}", self::puede(self::LISTAR) ? '/equipos' : '/mantenimientos'),
+            'especificaciones' => $especificaciones,
+            'procesador'       => Antiguedad::procesadorDe($especificaciones),
             'componentes'      => (new Componente())->deEquipo($id),
             'movimientos'      => (new Movimiento())->deEquipo($id, 5),
             'totalMovimientos' => (new Movimiento())->contarDe($id),
@@ -183,8 +187,8 @@ final class EquipoController extends Controller
             'id'         => $id,
             'accion'     => "/equipos/$id/baja",
             'encabezado' => "Dar de baja {$equipo['codigo']}",
-            'intro'      => "«{$equipo['nombre']}» saldrá del inventario vigente: ya no se podrá entregar, mover ni editar. "
-                          . 'Su historial se conserva y el administrador puede revertir la baja si fue un error.',
+            'intro'      => "«{$equipo['nombre']}» sale del inventario: no se podrá entregar, mover ni editar. "
+                          . 'El historial se conserva; el administrador puede revertir la baja.',
             'boton'      => 'Dar de baja',
             'campos'     => $this->camposBaja($equipo),
             'valores'    => Session::flash('form_old') ?? ['fecha_baja' => date('Y-m-d')],
@@ -293,6 +297,7 @@ final class EquipoController extends Controller
             'area'       => $id('area'),
             'operativo'  => array_key_exists($_GET['operativo'] ?? '', Equipo::OPERATIVOS) ? $_GET['operativo'] : '',
             'inventario' => array_key_exists($_GET['inventario'] ?? '', Equipo::INVENTARIO) ? $_GET['inventario'] : 'vigentes',
+            'antiguedad' => array_key_exists($_GET['antiguedad'] ?? '', Antiguedad::NIVELES) ? $_GET['antiguedad'] : '',
         ];
     }
 
@@ -313,8 +318,7 @@ final class EquipoController extends Controller
         $categorias = (new Categoria())->opciones($equipo ? (int) $equipo['categoria_id'] : null);
 
         $codigo = ['nombre' => 'codigo', 'etiqueta' => 'Código interno', 'tipo' => 'text', 'requerido' => true,
-                   'max' => 60, 'formato' => 'codigo', 'autocomplete' => 'off',
-                   'ayuda' => 'Va impreso en la etiqueta. Letras, números y guiones.'];
+                   'max' => 60, 'formato' => 'codigo', 'autocomplete' => 'off'];
         $categoria = ['nombre' => 'categoria_id', 'etiqueta' => 'Categoría', 'tipo' => 'select', 'requerido' => true,
                       'entero' => true, 'opciones' => $categorias];
 
@@ -327,22 +331,20 @@ final class EquipoController extends Controller
                 $propuestos[$catId] = $modelo->siguienteCodigo($prefijos[$catId] ?? null);
             }
             $categoria['data'] = ['codigos' => json_encode($propuestos)];
-            $codigo['ayuda']   = 'Se propone según la categoría (EQ-PREFIJO-número); puedes cambiarlo.';
+            $codigo['ayuda']   = 'Propuesto según la categoría; puedes cambiarlo.';
         }
 
         $ubicacionEstado = $equipo
             ? [
                 ['nombre' => 'ubicacion_fija', 'etiqueta' => 'Ubicación actual', 'tipo' => 'fijo',
-                 'valor' => $equipo['ubicacion'] ? "{$equipo['ubicacion']} · {$equipo['sede']}" : 'Sin ubicación',
-                 'ayuda' => 'Cambia al registrar un movimiento o una entrega.'],
+                 'valor' => $equipo['ubicacion'] ? "{$equipo['ubicacion']} · {$equipo['sede']}" : 'Sin ubicación'],
                 ['nombre' => 'estado_fijo', 'etiqueta' => 'Estado operativo', 'tipo' => 'fijo',
-                 'valor' => Equipo::OPERATIVOS[$equipo['estado_operativo']],
-                 'ayuda' => 'Cambia con los reportes de falla y los mantenimientos.'],
+                 'valor' => Equipo::OPERATIVOS[$equipo['estado_operativo']]],
             ]
             : [
                 ['nombre' => 'ubicacion_id', 'etiqueta' => 'Ubicación inicial', 'tipo' => 'select', 'requerido' => true,
                  'entero' => true, 'opciones' => (new Ubicacion())->opcionesConSede(),
-                 'ayuda' => 'Se registra como ingreso al inventario. Después la ubicación cambia con un movimiento.'],
+                 'ayuda' => 'Se registra como ingreso al inventario.'],
                 ['nombre' => 'estado_operativo', 'etiqueta' => 'Estado operativo', 'tipo' => 'select', 'requerido' => true,
                  'opciones' => array_intersect_key(Equipo::OPERATIVOS, array_flip(self::OPERATIVOS_ALTA))],
             ];
@@ -352,19 +354,18 @@ final class EquipoController extends Controller
                 $categoria,
                 $codigo,
                 ['nombre' => 'nombre', 'etiqueta' => 'Nombre del equipo', 'tipo' => 'text', 'requerido' => true,
-                 'min' => 3, 'max' => 150, 'ayuda' => 'Por ejemplo: Laptop, Proyector, Impresora láser.'],
+                 'min' => 3, 'max' => 150, 'placeholder' => 'Laptop'],
                 ['nombre' => 'marca', 'etiqueta' => 'Marca', 'tipo' => 'text', 'max' => 100],
                 ['nombre' => 'modelo', 'etiqueta' => 'Modelo', 'tipo' => 'text', 'max' => 120],
                 ['nombre' => 'numero_serie', 'etiqueta' => 'Número de serie', 'tipo' => 'text', 'max' => 120],
-                ['nombre' => 'codigo_patrimonial', 'etiqueta' => 'Código patrimonial', 'tipo' => 'text', 'max' => 80,
-                 'ayuda' => 'El que asigna la institución, si ya lo tiene.'],
             ],
             'Ubicación y estado' => array_merge($ubicacionEstado, [
                 ['nombre' => 'area_propietaria_id', 'etiqueta' => 'Área propietaria', 'tipo' => 'select', 'entero' => true,
                  'opciones' => (new Area())->opciones($equipo ? ((int) $equipo['area_propietaria_id'] ?: null) : null),
                  'vacia' => 'Sin área'],
             ]),
-            'Adquisición y garantía' => [
+            'Adquisición y antigüedad' => [
+                $this->campoAnio($equipo),
                 ['nombre' => 'origen', 'etiqueta' => 'Origen', 'tipo' => 'select', 'opciones' => Formato::ORIGENES,
                  'vacia' => 'No especificado'],
                 ['nombre' => 'fecha_adquisicion', 'etiqueta' => 'Fecha de adquisición', 'tipo' => 'fecha', 'max_valor' => $hoy],
@@ -386,14 +387,18 @@ final class EquipoController extends Controller
     {
         $errores = [];
         $mensajes = [
-            'codigo'             => 'Otro equipo ya tiene ese código.',
-            'codigo_patrimonial' => 'Otro equipo ya tiene ese código patrimonial.',
-            'numero_serie'       => 'Otro equipo ya tiene ese número de serie.',
+            'codigo'       => 'Otro equipo ya tiene ese código.',
+            'numero_serie' => 'Otro equipo ya tiene ese número de serie.',
         ];
         foreach ($mensajes as $campo => $mensaje) {
             if ($modelo->existe($campo, $datos[$campo] ?? null, $id)) {
                 $errores[$campo] = $mensaje;
             }
+        }
+        if (($datos['anio_equipo'] ?? null) && ($datos['fecha_adquisicion'] ?? null) && !isset($errores['anio_equipo'])
+            && $datos['anio_equipo'] > (int) substr($datos['fecha_adquisicion'], 0, 4)) {
+            $errores['anio_equipo'] = 'No puede ser posterior al año de adquisición ('
+                                    . substr($datos['fecha_adquisicion'], 0, 4) . ').';
         }
         if (($datos['fecha_adquisicion'] ?? null) && ($datos['fecha_fin_garantia'] ?? null)
             && $datos['fecha_fin_garantia'] < $datos['fecha_adquisicion']) {
@@ -402,14 +407,43 @@ final class EquipoController extends Controller
         return $errores;
     }
 
+    /**
+     * Año del equipo. Al editar, si el procesador registrado se reconoce, la ayuda sugiere su año
+     * aproximado con un botón para usarlo (equipos.js); el valor lo confirma quien guarda.
+     */
+    private function campoAnio(?array $equipo): array
+    {
+        $campo = ['nombre' => 'anio_equipo', 'etiqueta' => 'Año del equipo', 'tipo' => 'entero',
+                  'min_valor' => Antiguedad::ANIO_MINIMO, 'max_valor' => (int) date('Y'),
+                  'ayuda' => 'Si está vacío, la antigüedad usa la fecha de adquisición.'];
+        if (!$equipo) {
+            return $campo;
+        }
+
+        $cpu = Antiguedad::procesadorDe((new Especificacion())->deEquipo((int) $equipo['id']));
+        if (!$cpu) {
+            return $campo;
+        }
+        $nota = "Según el procesador registrado ({$cpu['valor']}): {$cpu['descripcion']}";
+        if ($cpu['anio']) {
+            $nota .= ", aprox. {$cpu['anio']}";
+            $campo['accion'] = ['texto' => "Usar {$cpu['anio']}", 'data' => ['anio-sugerido' => $cpu['anio']]];
+        }
+        $nota .= '.';
+        if ($cpu['sin_win11']) {
+            $nota .= ' No admite Windows 11: el equipo queda «Por renovar».';
+        }
+        $campo['ayuda'] = $nota . ' Si está vacío, se usa la fecha de adquisición.';
+        return $campo;
+    }
+
     private function camposBaja(array $equipo): array
     {
         return [
             ['nombre' => 'fecha_baja', 'etiqueta' => 'Fecha de baja', 'tipo' => 'fecha', 'requerido' => true,
              'max_valor' => date('Y-m-d'), 'min_valor' => $equipo['fecha_adquisicion'] ?: null],
             ['nombre' => 'motivo_baja', 'etiqueta' => 'Motivo', 'tipo' => 'textarea', 'requerido' => true,
-             'min' => 10, 'max' => 255,
-             'ayuda' => 'Por ejemplo: daño irreparable, obsolescencia, pérdida o robo con denuncia.'],
+             'min' => 10, 'max' => 255, 'placeholder' => 'Daño irreparable'],
         ];
     }
 

@@ -90,7 +90,7 @@ final class Auditoria extends Model
         $offset  = ($pagina - 1) * $porPagina;
 
         $filas = $this->conAutor("$sqlWhere ORDER BY a.fecha DESC, a.id DESC LIMIT $porPagina OFFSET $offset", $params);
-        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas];
+        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas, 'por_pagina' => $porPagina];
     }
 
     /** Últimas acciones (sin inicios de sesión) para el dashboard. */

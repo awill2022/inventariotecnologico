@@ -100,6 +100,7 @@
     });
 
     form.addEventListener('submit', function (e) {
+      if (e.defaultPrevented) return; // otro script lo frenó (p. ej. fotos.js mientras prepara las fotos)
       var primero = null;
       campos.forEach(function (campo) {
         if (!validar(campo) && !primero) primero = campo;

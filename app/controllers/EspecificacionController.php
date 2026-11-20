@@ -2,6 +2,7 @@
 /**
  * Especificaciones de un equipo (pares atributo–valor), editadas todas juntas en una página.
  * Una fila con atributo y valor vacíos no se guarda (si ya existía, se quita).
+ * Al guardar se recalcula equipos.cpu_sin_win11 según el procesador (ver Antiguedad).
  * Roles: EquipoController::ESPECIFICAR (administrador, inventario y técnico).
  */
 final class EspecificacionController extends Controller
@@ -92,6 +93,9 @@ final class EspecificacionController extends Controller
                 foreach ($crear as $f) {
                     $modelo->crear($id, $f['atributo'], $f['valor']);
                 }
+                // Un procesador sin soporte para Windows 11 deja el equipo «Por renovar»
+                $cpu = Antiguedad::procesadorDe($modelo->deEquipo($id));
+                (new Equipo())->fijarCpuSinWin11($id, (bool) ($cpu['sin_win11'] ?? false));
 
                 $detalle = ['especificaciones' => array_filter([
                     'agregadas' => array_map(fn ($f) => [$f['atributo'] => $f['valor']], $crear),

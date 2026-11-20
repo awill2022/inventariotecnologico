@@ -44,7 +44,6 @@ document.addEventListener('DOMContentLoaded', function () {
   var dialogo = document.getElementById('qr-dialog');
   if (dialogo && typeof dialogo.showModal === 'function') {
     var dlgCodigo = document.getElementById('qr-dialog-codigo');
-    var dlgPatr = document.getElementById('qr-dialog-patr');
     var dlgQr = document.getElementById('qr-dialog-qr');
     var dlgNombre = document.getElementById('qr-dialog-nombre');
     var origen = null; // botón que abrió la ventana: recibe el foco al cerrarla
@@ -53,11 +52,8 @@ document.addEventListener('DOMContentLoaded', function () {
       boton.addEventListener('click', function () {
         origen = boton;
         var tag = boton.closest('.tag');
-        var patr = tag.querySelector('.tag-patr');
         var qr = tag.querySelector('.tag-qr svg');
         dlgCodigo.textContent = tag.dataset.codigo;
-        dlgPatr.textContent = patr ? patr.textContent : '';
-        dlgPatr.hidden = !patr;
         dlgNombre.textContent = tag.querySelector('.tag-name').textContent;
         dlgQr.innerHTML = '';
         if (qr) dlgQr.appendChild(qr.cloneNode(true));

@@ -92,6 +92,29 @@
 
 .login-form .btn-primary { min-height: 48px; }
 
+/* Cuenta propuesta desde el QR: solo falta la clave */
+.login-cuenta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background: var(--gold-50);
+}
+.login-cuenta > .icon { width: 20px; height: 20px; color: var(--navy-700); }
+.login-cuenta p { display: grid; min-width: 0; }
+.login-cuenta strong { overflow-wrap: anywhere; }
+.login-cuenta span { color: var(--ink-2); font-size: 0.875rem; overflow-wrap: anywhere; }
+.login-cuenta a { grid-column: 2; justify-self: start; font-size: 0.875rem; font-weight: 600; }
+
+/* Recordar el dispositivo (solo al venir de un QR) */
+.login-recordar { display: grid; gap: var(--s-1); }
+.login-recordar .check { display: flex; align-items: flex-start; gap: var(--s-2); min-height: 44px; cursor: pointer; font-weight: 600; }
+.login-recordar .check input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--blue); cursor: pointer; }
+.login-recordar .field-help { padding-left: calc(20px + var(--s-2)); }
+
 @media (max-width: 900px) {
   .login { grid-template-columns: 1fr; }
   .login-brand {

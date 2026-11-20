@@ -19,6 +19,7 @@ final class Menu
         ['grupo' => 'Inventario', 'texto' => 'Equipos',    'ruta' => '/equipos',     'icono' => 'laptop',   'roles' => self::INVENTARIO],
         ['grupo' => 'Inventario', 'texto' => 'Asignaciones', 'ruta' => '/asignaciones', 'icono' => 'user-check', 'roles' => self::INVENTARIO],
         ['grupo' => 'Inventario', 'texto' => 'Movimientos', 'ruta' => '/movimientos', 'icono' => 'move',    'roles' => self::INVENTARIO],
+        ['grupo' => 'Inventario', 'texto' => 'Reportes',   'ruta' => '/reportes',    'icono' => 'chart',    'roles' => self::INVENTARIO],
         ['grupo' => 'Soporte técnico', 'texto' => 'Mantenimientos', 'ruta' => '/mantenimientos', 'icono' => 'wrench',  'roles' => self::PANEL],
         ['grupo' => 'Soporte técnico', 'texto' => 'Repuestos',      'ruta' => '/repuestos',      'icono' => 'package', 'roles' => self::PANEL],
         ['grupo' => 'Personas',  'texto' => 'Personas',    'ruta' => '/personas',    'icono' => 'users',    'roles' => self::PANEL],

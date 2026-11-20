@@ -69,6 +69,7 @@ final class MantenimientoController extends Controller
             'resultado'      => $modelo->listar($consulta, max(1, (int) ($_GET['pagina'] ?? 1)), self::POR_PAGINA),
             'resumen'        => $modelo->resumen($personaId),
             'esTecnico'      => Auth::rol() === 'tecnico',
+            'tomaTrabajos'   => self::tomaTrabajos(),
             'puedeGestionar' => self::puede(self::GESTIONAR),
             'estilos'        => ['equipos.css', 'asignaciones.css', 'mantenimientos.css'],
         ], 'panel');
@@ -88,8 +89,7 @@ final class MantenimientoController extends Controller
         $volver = $equipoId ? "/equipos/$equipoId" : '/mantenimientos';
 
         $this->formulario('/mantenimientos', 'Programar mantenimiento',
-            'Registra un trabajo pendiente: un preventivo con fecha, una revisión o una actualización. '
-            . 'El equipo no cambia de estado hasta que el técnico inicie el trabajo.',
+            'Preventivo, revisión o actualización. El equipo no cambia de estado hasta que se inicie.',
             'Programar', $this->campos(null),
             ['equipo_id' => $equipoId, 'tipo' => 'preventivo', 'tecnico_id' => self::esTecnico() ? Auth::user()['persona_id'] : null],
             $volver, null, ['volver' => $volver]);
@@ -149,11 +149,11 @@ final class MantenimientoController extends Controller
             'titulo'          => Mantenimiento::numero($id),
             'm'               => $m,
             'numero'          => Mantenimiento::numero($id),
+            'volver'          => Navegacion::ficha(Mantenimiento::numero($id), '/mantenimientos'),
             'reportes'        => $reportes,
             'fotos'           => $fotos,
             'enCurso'         => $m['estado'] === 'programado' ? $modelo->enProcesoDe((int) $m['equipo_id'], $id) : null,
             'repuestos'       => $repuestos,
-            'totalRepuestos'  => array_sum(array_map(fn ($r) => (float) $r['subtotal'], $repuestos)),
             'componentes'     => (new Componente())->deMantenimiento($id),
             'instalados'      => $m['estado'] === 'en_proceso'
                                  ? array_values(array_filter((new Componente())->deEquipo((int) $m['equipo_id']), fn ($c) => $c['fecha_retiro'] === null))
@@ -177,7 +177,7 @@ final class MantenimientoController extends Controller
         $m = $this->cargarParaOperar($id, ['programado']);
 
         $this->formulario("/mantenimientos/$id", 'Editar ' . Mantenimiento::numero($id),
-            "{$m['codigo']} · {$m['equipo']}. Cambia el tipo, la fecha, la descripción o el técnico mientras el trabajo no se inicie.",
+            "{$m['codigo']} · {$m['equipo']}. Editable hasta que se inicie.",
             'Guardar cambios', $this->campos($m), $m, "/mantenimientos/$id", null, []);
     }
 
@@ -224,17 +224,20 @@ final class MantenimientoController extends Controller
         $this->redirect("/mantenimientos/$id");
     }
 
-    /** POST /mantenimientos/{id}/iniciar — el técnico lo toma para sí; el administrador elige el técnico. */
+    /**
+     * POST /mantenimientos/{id}/iniciar — el técnico lo toma para sí; el administrador lo toma para sí
+     * (tomar=1) o elige quién lo atiende.
+     */
     public function iniciar(int $id): void
     {
         $this->requireCsrf();
         $m = $this->cargarParaOperar($id, ['programado']);
 
         $tecnicos = (new Persona())->opcionesTecnicos();
-        if (self::esTecnico()) {
+        if (self::esTecnico() || ($_POST['tomar'] ?? '') === '1') {
             $tecnicoId = Auth::user()['persona_id'];
             if (!$tecnicoId || !isset($tecnicos[$tecnicoId])) {
-                Session::flash('error', 'Tu cuenta no está enlazada a una persona activa: pide al administrador que la revise.');
+                Session::flash('error', 'Tu cuenta no está enlazada a una persona activa: contacta al administrador.');
                 $this->redirect("/mantenimientos/$id");
             }
         } else {
@@ -339,7 +342,7 @@ final class MantenimientoController extends Controller
         $m = $this->cargarParaOperar($id, ['en_proceso']);
 
         $this->formulario("/mantenimientos/$id/finalizar", 'Finalizar ' . Mantenimiento::numero($id),
-            "{$m['codigo']} · {$m['equipo']}. Registra el informe del trabajo y en qué estado queda el equipo.",
+            "{$m['codigo']} · {$m['equipo']}.",
             'Finalizar trabajo', $this->camposFinalizar($m),
             ['fecha_fin' => date('Y-m-d H:i'), 'estado_final' => 'operativo'],
             "/mantenimientos/$id", $this->avisoFinalizar($m), []);
@@ -437,7 +440,7 @@ final class MantenimientoController extends Controller
         $this->exigirSinRepuestos($m);
 
         $this->formulario("/mantenimientos/$id/cancelar", 'Cancelar ' . Mantenimiento::numero($id),
-            "{$m['codigo']} · {$m['equipo']}. El trabajo queda anulado con su motivo; no se borra.",
+            "{$m['codigo']} · {$m['equipo']}. Queda anulado con su motivo.",
             'Cancelar trabajo', $this->camposCancelar($m), [], "/mantenimientos/$id",
             $m['estado'] === 'en_proceso' ? 'El equipo está «En mantenimiento»: elige en qué estado queda.' : null, []);
     }
@@ -525,7 +528,6 @@ final class MantenimientoController extends Controller
                     throw new DomainException("No hay stock suficiente de «{$antes['nombre']}»: quedan "
                         . RepuestoController::stockTexto($antes) . '.');
                 }
-                $datos['costo_unitario'] ??= $antes['costo_referencial'] ?? '0';
                 $lineaId = (new Mantenimiento())->agregarRepuesto($id, $datos);
                 $despues = $repuestos->bloquear($datos['repuesto_id']);
                 (new Auditoria())->registrar($usuarioId, 'mantenimiento_repuestos', $lineaId, 'crear', [
@@ -566,7 +568,7 @@ final class MantenimientoController extends Controller
                 (new Repuesto())->reponer((int) $linea['repuesto_id'], $linea['cantidad']);
                 (new Auditoria())->registrar(Auth::user()['id'], 'mantenimiento_repuestos', $lineaId, 'anular', [
                     'mantenimiento_id' => $id, 'repuesto_id' => (int) $linea['repuesto_id'],
-                    'cantidad' => $linea['cantidad'], 'costo_unitario' => $linea['costo_unitario'],
+                    'cantidad' => $linea['cantidad'],
                 ]);
             });
         } catch (DomainException $e) {
@@ -622,15 +624,14 @@ final class MantenimientoController extends Controller
         return [
             $equipo,
             ['nombre' => 'tipo', 'etiqueta' => 'Tipo de mantenimiento', 'tipo' => 'select', 'requerido' => true,
-             'opciones' => self::tipos(),
-             'ayuda' => 'Preventivo: limpieza y revisión periódica. Correctivo: reparar una falla. Actualización: software o piezas.'],
+             'opciones' => self::tipos()],
             ['nombre' => 'fecha_programada', 'etiqueta' => 'Fecha programada', 'tipo' => 'fecha', 'min_valor' => $minimo,
-             'ayuda' => 'Obligatoria para los preventivos. Sin fecha, el trabajo queda para atenderlo cuanto antes.'],
+             'ayuda' => 'Obligatoria en preventivos.'],
             ['nombre' => 'problema_reportado', 'etiqueta' => 'Qué hay que hacer', 'tipo' => 'textarea', 'requerido' => true,
-             'min' => 5, 'max' => 1000, 'ayuda' => 'El problema a revisar o el trabajo previsto.'],
+             'min' => 5, 'max' => 1000],
             ['nombre' => 'tecnico_id', 'etiqueta' => 'Técnico', 'tipo' => 'select', 'entero' => true,
              'opciones' => $tecnicos, 'vacia' => 'Sin asignar',
-             'ayuda' => self::esTecnico() ? 'Asígnatelo o déjalo libre para que lo tome otro técnico.' : 'Puedes dejarlo libre: el técnico lo toma desde la bandeja.'],
+             'ayuda' => 'Sin asignar, cualquier técnico puede tomarlo.'],
         ];
     }
 
@@ -645,24 +646,18 @@ final class MantenimientoController extends Controller
 
     private function camposFinalizar(array $m): array
     {
-        $esReporte = Mantenimiento::esReporte($m);
         return [
             ['nombre' => 'fecha_fin', 'etiqueta' => 'Fecha y hora de finalización', 'tipo' => 'fechahora', 'requerido' => true,
              'min_valor' => $m['fecha_inicio'], 'max_valor' => date('Y-m-d H:i')],
-            ['nombre' => 'diagnostico', 'etiqueta' => 'Diagnóstico', 'tipo' => 'textarea', 'requerido' => true, 'min' => 5, 'max' => 2000,
-             'ayuda' => $esReporte ? 'Qué causaba la falla reportada.' : 'Qué se encontró al revisar el equipo.'],
+            ['nombre' => 'diagnostico', 'etiqueta' => 'Diagnóstico', 'tipo' => 'textarea', 'requerido' => true, 'min' => 5, 'max' => 2000],
             ['nombre' => 'trabajo_realizado', 'etiqueta' => 'Trabajo realizado', 'tipo' => 'textarea', 'requerido' => true,
              'min' => 5, 'max' => 2000],
-            ['nombre' => 'resultado', 'etiqueta' => 'Resultado', 'tipo' => 'textarea', 'requerido' => true, 'min' => 3, 'max' => 1000,
-             'ayuda' => 'Cómo quedó el equipo y qué pruebas se hicieron.'],
             ['nombre' => 'estado_final', 'etiqueta' => 'Estado en que queda el equipo', 'tipo' => 'select', 'requerido' => true,
              'opciones' => self::ESTADOS_FINALES],
-            ['nombre' => 'costo_mano_obra', 'etiqueta' => 'Costo de mano de obra (USD)', 'tipo' => 'numero', 'max_valor' => 9999999999,
-             'ayuda' => 'Déjalo vacío si lo hizo el personal de la institución sin costo.'],
             ['nombre' => 'recomendaciones', 'etiqueta' => 'Recomendaciones', 'tipo' => 'textarea', 'max' => 1000],
             ['nombre' => 'proximo_mantenimiento', 'etiqueta' => 'Próximo mantenimiento', 'tipo' => 'fecha',
              'min_valor' => date('Y-m-d', strtotime('+1 day')),
-             'ayuda' => 'Si pones una fecha, se programa automáticamente un preventivo para ese día.'],
+             'ayuda' => 'Genera un preventivo para esa fecha.'],
         ];
     }
 
@@ -674,9 +669,7 @@ final class MantenimientoController extends Controller
 
         $partes = [];
         if ($repuestos) {
-            $total    = array_sum(array_map(fn ($r) => (float) $r['subtotal'], $repuestos));
-            $partes[] = 'Repuestos usados: ' . Formato::plural(count($repuestos), 'línea', 'líneas') . ' por '
-                      . Formato::dinero((string) $total) . '; se suman a la mano de obra en el costo total.';
+            $partes[] = Formato::plural(count($repuestos), 'repuesto registrado', 'repuestos registrados') . ': quedan en el informe.';
         }
         if ($reportes) {
             $partes[] = 'Se cerrará' . ($reportes === 1 ? ' también 1 reporte de falla pendiente' : "n también $reportes reportes de falla pendientes")
@@ -692,11 +685,10 @@ final class MantenimientoController extends Controller
                    'requerido' => $enProceso, 'opciones' => self::ESTADOS_FINALES];
         if (!$enProceso) {
             $estado['vacia'] = 'No cambiar (sigue «' . Equipo::OPERATIVOS[$m['estado_operativo']] . '»)';
-            $estado['ayuda'] = 'Por ejemplo, si el reporte era una falsa alarma, márcalo como operativo.';
         }
         return [
             ['nombre' => 'motivo', 'etiqueta' => 'Motivo de la cancelación', 'tipo' => 'textarea', 'requerido' => true,
-             'min' => 5, 'max' => 1000, 'ayuda' => 'Por ejemplo: reporte duplicado, el equipo se dio de baja, lo atiende el proveedor por garantía.'],
+             'min' => 5, 'max' => 1000, 'placeholder' => 'Reporte duplicado'],
             $estado,
         ];
     }
@@ -707,10 +699,8 @@ final class MantenimientoController extends Controller
             ['nombre' => 'repuesto_id', 'etiqueta' => 'Repuesto', 'tipo' => 'select', 'requerido' => true, 'entero' => true,
              'opciones' => (new Repuesto())->opcionesConStock()],
             ['nombre' => 'cantidad', 'etiqueta' => 'Cantidad', 'tipo' => 'numero', 'requerido' => true, 'max_valor' => 99999999],
-            ['nombre' => 'costo_unitario', 'etiqueta' => 'Costo unitario (USD)', 'tipo' => 'numero', 'max_valor' => 9999999999,
-             'ayuda' => 'Vacío = el costo de referencia del repuesto.'],
             ['nombre' => 'detalle', 'etiqueta' => 'Detalle', 'tipo' => 'text', 'max' => 255,
-             'ayuda' => 'Por ejemplo: se reemplazó la memoria dañada del banco 2.'],
+             'placeholder' => 'Se reemplazó la memoria dañada del banco 2'],
         ];
     }
 
@@ -735,7 +725,7 @@ final class MantenimientoController extends Controller
     private function exigirSinRepuestos(array $m): void
     {
         if ((new Mantenimiento())->contarRepuestos((int) $m['id'])) {
-            Session::flash('error', 'El trabajo tiene repuestos registrados: quítalos antes de cancelarlo (vuelven al stock) o finaliza el trabajo.');
+            Session::flash('error', 'Tiene repuestos registrados: quítalos (vuelven al stock) o finaliza el trabajo.');
             $this->redirect("/mantenimientos/{$m['id']}#repuestos");
         }
     }
@@ -784,6 +774,12 @@ final class MantenimientoController extends Controller
     {
         $v = $_GET[$clave] ?? null;
         return is_string($v) && ctype_digit($v) ? (int) $v : null;
+    }
+
+    /** Quienes atienden trabajos con su propia persona: el técnico y el administrador. */
+    private static function tomaTrabajos(): bool
+    {
+        return in_array(Auth::rol(), ['tecnico', 'administrador'], true);
     }
 
     private static function esTecnico(): bool

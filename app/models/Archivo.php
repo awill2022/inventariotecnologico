@@ -13,6 +13,7 @@ final class Archivo extends Model
         'falla'             => 'Foto de la falla',
         'acta_entrega'      => 'Acta de entrega firmada',
         'acta_devolucion'   => 'Acta de devolución firmada',
+        'foto_entrega'      => 'Foto del estado de entrega',
         'respaldo_traslado' => 'Respaldo del traslado',
         'otro'              => 'Otro documento',
     ];

@@ -3,8 +3,9 @@
  * Acta de entrega-recepción de un equipo (A4) para imprimir y firmar.
  * Si la asignación ya se cerró, incluye la devolución con sus propias firmas.
  * @var array  $a                 Asignacion::porId()
- * @var string $numero            "ACT-000042"
+ * @var string $numero            "ACT-TIC-00042"
  * @var array  $especificaciones  [atributo, valor]
+ * @var array  $fotos             fotos del estado de entrega (Archivo, tipo foto_entrega)
  */
 $devuelto = $a['fecha_devolucion'] !== null;
 $modelo   = trim(($a['marca'] ?? '') . ' ' . ($a['modelo'] ?? ''));
@@ -22,17 +23,17 @@ $fila = function (string $rotulo, ?string $valor): void {
 ?>
 <div class="hoja-intro">
     <h1 class="section-title">Acta <?= View::e($numero) ?></h1>
-    <p class="section-note">Imprímela en A4, fírmenla las dos partes y archívala en la Unidad de Inventario.</p>
+    <p class="section-note">Imprimir en A4, firmar por ambas partes y archivar.</p>
 </div>
 
 <article class="acta" aria-label="Acta <?= View::e($numero) ?>">
     <header class="acta-banda">
-        <img src="<?= View::e(App::config('app.escudo')) ?>" alt="" width="44" height="44">
+        <img src="<?= View::asset(App::config('app.escudo')) ?>" alt="" width="44" height="44">
         <div>
             <p class="acta-inst"><?= View::e(App::config('app.institucion', 'Instituto')) ?></p>
             <p class="acta-unidad">Unidad de Inventario Tecnológico</p>
         </div>
-        <p class="acta-numero">N.º <?= View::e($numero) ?></p>
+        <p class="acta-numero"><span>Acta N.º</span> <?= View::e($numero) ?></p>
     </header>
 
     <h2 class="acta-titulo">Acta de entrega-recepción de equipo</h2>
@@ -50,7 +51,6 @@ $fila = function (string $rotulo, ?string $valor): void {
         <dl class="acta-datos">
             <?php
             $fila('Código interno', $a['codigo']);
-            $fila('Código patrimonial', $a['codigo_patrimonial']);
             $fila('Equipo', $a['equipo']);
             $fila('Categoría', $a['categoria']);
             $fila('Marca y modelo', $modelo);
@@ -71,6 +71,21 @@ $fila = function (string $rotulo, ?string $valor): void {
             <p class="acta-libre"><strong>Observaciones:</strong> <?= View::e($a['observaciones']) ?></p>
         <?php endif; ?>
     </section>
+
+    <?php if ($fotos): ?>
+        <section class="acta-seccion acta-fotos" aria-labelledby="acta-fotos-titulo">
+            <h3 id="acta-fotos-titulo">Registro fotográfico del estado de entrega</h3>
+            <ul class="acta-fotos-lista">
+                <?php foreach ($fotos as $i => $f): ?>
+                    <li>
+                        <img src="<?= View::url("/archivos/{$f['id']}") ?>"
+                             alt="Foto <?= $i + 1 ?> del estado de <?= View::e($a['codigo']) ?> al entregarlo">
+                        <span>Foto <?= $i + 1 ?> · <?= View::e(Formato::fechaHora($f['creado_en'])) ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
 
     <p class="acta-compromiso">
         Quien recibe se compromete a usar el equipo solo en actividades institucionales, a cuidarlo, a no trasladarlo

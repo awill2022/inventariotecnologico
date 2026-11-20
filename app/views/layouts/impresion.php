@@ -24,7 +24,7 @@ $estilos ??= [];
 <body class="hoja">
     <?php require APP_PATH . '/views/partials/iconos.php'; ?>
     <header class="hoja-barra">
-        <a class="btn btn-outline" href="<?= View::url($volver ?? '/equipos') ?>">
+        <a class="btn btn-outline" href="<?= View::url($volver ?? '/equipos') ?>" data-volver>
             <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
             Volver
         </a>

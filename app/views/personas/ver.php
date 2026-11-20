@@ -1,16 +1,8 @@
 <?php
-/**
- * Ficha de una persona: sus datos, los equipos que tiene a cargo y el historial de entregas.
- * @var array $p               Persona::porId() (nombre, area, cuenta)
- * @var array $abiertas        entregas sin devolver (Asignacion::dePersona)
- * @var array $devueltas       entregas ya devueltas
- * @var bool  $puedeGestionar  administrador e inventario (editar y entregar)
- * @var bool  $verCuenta       solo el administrador ve el usuario del sistema
- * @var bool  $verActas        administrador e inventario (el técnico no abre las actas)
- */
+
 $id     = (int) $p['id'];
 $activa = (bool) $p['activo'];
-$volver = rawurlencode("/personas/$id");
+$aqui   = rawurlencode("/personas/$id");
 
 $dato = function (string $rotulo, ?string $valor): void {
     ?>
@@ -21,9 +13,9 @@ $dato = function (string $rotulo, ?string $valor): void {
     <?php
 };
 ?>
-<a class="volver" href="<?= View::url('/personas') ?>">
+<a class="volver" href="<?= View::url($volver['url']) ?>">
     <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
-    Volver a personas
+    <?= View::e($volver['texto']) ?>
 </a>
 
 <header class="ficha-head">
@@ -39,7 +31,7 @@ $dato = function (string $rotulo, ?string $valor): void {
     <?php if ($puedeGestionar): ?>
         <div class="ficha-acciones">
             <?php if ($activa): ?>
-                <a class="btn btn-primary" href="<?= View::url("/asignaciones/nueva?persona=$id&volver=$volver") ?>">
+                <a class="btn btn-primary" href="<?= View::url("/asignaciones/nueva?persona=$id&volver=$aqui") ?>">
                     <svg class="icon" aria-hidden="true"><use href="#i-user-check"/></svg>
                     Entregar un equipo
                 </a>
@@ -57,7 +49,7 @@ $dato = function (string $rotulo, ?string $valor): void {
 <?php if (!$activa): ?>
     <div class="notice notice--warn" role="note">
         <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
-        <p>Esta persona está inactiva: no se le pueden entregar equipos. Su historial se conserva.</p>
+        <p>Persona inactiva: no se le pueden entregar equipos.</p>
     </div>
 <?php endif; ?>
 
@@ -80,14 +72,14 @@ $dato = function (string $rotulo, ?string $valor): void {
     <section class="panel ficha-seccion ficha-ancha" aria-labelledby="t-cargo">
         <h2 class="sub-title" id="t-cargo">Equipos a su cargo</h2>
         <?php if (!$abiertas): ?>
-            <p class="section-note">No tiene equipos entregados en este momento.</p>
+            <p class="section-note">Sin equipos a cargo.</p>
         <?php else: ?>
             <ul class="entregas">
                 <?php foreach ($abiertas as $a): ?>
                     <li class="entrega">
                         <div>
                             <p class="entrega-titulo">
-                                <a href="<?= View::url("/equipos/{$a['equipo_id']}") ?>"><?= View::e($a['codigo']) ?></a>
+                                <a href="<?= View::url(Navegacion::desde("/equipos/{$a['equipo_id']}")) ?>"><?= View::e($a['codigo']) ?></a>
                                 · <?= View::e($a['equipo']) ?>
                             </p>
                             <p class="entrega-detalle">
@@ -104,7 +96,7 @@ $dato = function (string $rotulo, ?string $valor): void {
                         </div>
                         <div class="entrega-acciones">
                             <?php if ($puedeGestionar): ?>
-                                <a class="btn-link" href="<?= View::url("/asignaciones/{$a['id']}/devolucion?volver=$volver") ?>">
+                                <a class="btn-link" href="<?= View::url("/asignaciones/{$a['id']}/devolucion?volver=$aqui") ?>">
                                     Registrar devolución<span class="sr-only"> de <?= View::e($a['codigo']) ?></span>
                                 </a>
                             <?php endif; ?>
@@ -112,7 +104,7 @@ $dato = function (string $rotulo, ?string $valor): void {
                                 <a class="btn-link" href="<?= View::url("/asignaciones/{$a['id']}/acta") ?>" target="_blank">
                                     Acta<span class="sr-only"> de <?= View::e($a['codigo']) ?> (se abre en otra pestaña)</span>
                                 </a>
-                                <a class="btn-link" href="<?= View::url("/asignaciones/{$a['id']}/adjuntos") ?>">
+                                <a class="btn-link" href="<?= View::url(Navegacion::desde("/asignaciones/{$a['id']}/adjuntos")) ?>">
                                     Adjuntos<?= (int) $a['adjuntos'] ? ' (' . (int) $a['adjuntos'] . ')' : '' ?><span class="sr-only"> de <?= View::e($a['codigo']) ?></span>
                                 </a>
                             <?php endif; ?>
@@ -126,14 +118,14 @@ $dato = function (string $rotulo, ?string $valor): void {
     <section class="panel ficha-seccion ficha-ancha" aria-labelledby="t-historial">
         <h2 class="sub-title" id="t-historial">Equipos que ya devolvió</h2>
         <?php if (!$devueltas): ?>
-            <p class="section-note">Todavía no ha devuelto ningún equipo.</p>
+            <p class="section-note">Sin devoluciones.</p>
         <?php else: ?>
             <ul class="entregas">
                 <?php foreach ($devueltas as $a): ?>
                     <li class="entrega is-cerrada">
                         <div>
                             <p class="entrega-titulo">
-                                <a href="<?= View::url("/equipos/{$a['equipo_id']}") ?>"><?= View::e($a['codigo']) ?></a>
+                                <a href="<?= View::url(Navegacion::desde("/equipos/{$a['equipo_id']}")) ?>"><?= View::e($a['codigo']) ?></a>
                                 · <?= View::e($a['equipo']) ?>
                             </p>
                             <p class="entrega-detalle">
@@ -146,7 +138,7 @@ $dato = function (string $rotulo, ?string $valor): void {
                                 <a class="btn-link" href="<?= View::url("/asignaciones/{$a['id']}/acta") ?>" target="_blank">
                                     Acta<span class="sr-only"> de <?= View::e($a['codigo']) ?> (se abre en otra pestaña)</span>
                                 </a>
-                                <a class="btn-link" href="<?= View::url("/asignaciones/{$a['id']}/adjuntos") ?>">
+                                <a class="btn-link" href="<?= View::url(Navegacion::desde("/asignaciones/{$a['id']}/adjuntos")) ?>">
                                     Adjuntos<?= (int) $a['adjuntos'] ? ' (' . (int) $a['adjuntos'] . ')' : '' ?><span class="sr-only"> de <?= View::e($a['codigo']) ?></span>
                                 </a>
                             <?php endif; ?>

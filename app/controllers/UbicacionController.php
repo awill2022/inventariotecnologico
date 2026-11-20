@@ -15,7 +15,7 @@ final class UbicacionController extends CatalogoController
             'ruta'        => '/ubicaciones',
             'entidad'     => 'ubicaciones',
             'titulo'      => 'Ubicaciones',
-            'descripcion' => 'Aulas, laboratorios, oficinas y bodegas donde se encuentran los equipos.',
+            'descripcion' => 'Aulas, laboratorios, oficinas y bodegas.',
             'singular'    => 'ubicación',
             'nuevo'       => 'Nueva ubicación',
             'vacio'       => 'Todavía no hay ubicaciones registradas.',
@@ -35,7 +35,7 @@ final class UbicacionController extends CatalogoController
 
         return [
             ['nombre' => 'nombre', 'etiqueta' => 'Nombre', 'tipo' => 'text', 'requerido' => true, 'min' => 3, 'max' => 150,
-             'ayuda' => 'Por ejemplo: Laboratorio de Cómputo 2.'],
+             'placeholder' => 'Laboratorio de Cómputo 2'],
             ['nombre' => 'tipo', 'etiqueta' => 'Tipo', 'tipo' => 'select', 'requerido' => true, 'opciones' => Ubicacion::TIPOS],
             ['nombre' => 'sede_id', 'etiqueta' => 'Sede', 'tipo' => 'select', 'requerido' => true, 'entero' => true,
              'opciones' => (new Sede())->opciones($actual ? (int) $actual['sede_id'] : null)],
@@ -44,7 +44,7 @@ final class UbicacionController extends CatalogoController
              'vacia' => 'Sin área (uso común)'],
             ['nombre' => 'edificio', 'etiqueta' => 'Edificio o bloque', 'tipo' => 'text', 'max' => 100],
             ['nombre' => 'piso', 'etiqueta' => 'Piso', 'tipo' => 'text', 'max' => 30,
-             'ayuda' => 'Por ejemplo: 2 o Planta baja.'],
+             'placeholder' => 'Planta baja'],
             ['nombre' => 'descripcion', 'etiqueta' => 'Descripción', 'tipo' => 'textarea', 'max' => 255],
         ];
     }

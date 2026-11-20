@@ -15,7 +15,7 @@ final class SedeController extends CatalogoController
             'ruta'        => '/sedes',
             'entidad'     => 'sedes',
             'titulo'      => 'Sedes',
-            'descripcion' => 'Campus y locales donde el instituto tiene equipos.',
+            'descripcion' => 'Campus y locales.',
             'singular'    => 'sede',
             'nuevo'       => 'Nueva sede',
             'vacio'       => 'Todavía no hay sedes registradas.',
@@ -31,7 +31,7 @@ final class SedeController extends CatalogoController
     {
         return [
             ['nombre' => 'nombre', 'etiqueta' => 'Nombre', 'tipo' => 'text', 'requerido' => true, 'min' => 3, 'max' => 150,
-             'ayuda' => 'Por ejemplo: Matriz Riobamba.'],
+             'placeholder' => 'Matriz Riobamba'],
             ['nombre' => 'direccion', 'etiqueta' => 'Dirección', 'tipo' => 'text', 'max' => 255],
         ];
     }

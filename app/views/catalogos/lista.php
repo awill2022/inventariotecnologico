@@ -65,10 +65,8 @@ $hayFiltro = $q !== '' || $estado !== 'todos';
                 <p>Prueba con otra palabra o <a href="<?= View::url($ruta) ?>">mira la lista completa</a>.</p>
             <?php else: ?>
                 <p class="empty-title"><?= View::e($def['vacio']) ?></p>
-                <?php if ($puedeEditar): ?>
-                    <p>Usa el botón «<?= View::e($def['nuevo']) ?>» para empezar.</p>
-                <?php else: ?>
-                    <p><?= View::e($def['vacio_nota'] ?? 'El administrador del sistema es quien las registra.') ?></p>
+                <?php if (!$puedeEditar): ?>
+                    <p><?= View::e($def['vacio_nota'] ?? 'Los registra el administrador.') ?></p>
                 <?php endif; ?>
             <?php endif; ?>
         </div>
@@ -92,7 +90,7 @@ $hayFiltro = $q !== '' || $estado !== 'todos';
                     <?php endif; ?>
                 </tr>
             </thead>
-            <tbody>
+            <tbody data-carga-lista>
                 <?php foreach ($filas as $fila): ?>
                     <tr <?= $fila['activo'] ? '' : 'class="is-inactiva"' ?>>
                         <?php foreach ($def['columnas'] as $n => $col): ?>
@@ -109,7 +107,7 @@ $hayFiltro = $q !== '' || $estado !== 'todos';
                             <?php if ($n === 0): ?>
                                 <th scope="row" class="<?= $clase ?>">
                                     <?php if (!empty($def['enlace'])): ?>
-                                        <a href="<?= View::url(str_replace('{id}', (string) $fila['id'], $def['enlace'])) ?>"><?= View::e((string) $valor) ?></a>
+                                        <a href="<?= View::url(Navegacion::desde(str_replace('{id}', (string) $fila['id'], $def['enlace']))) ?>"><?= View::e((string) $valor) ?></a>
                                     <?php else: ?>
                                         <?= View::e((string) $valor) ?>
                                     <?php endif; ?>
@@ -147,7 +145,7 @@ $hayFiltro = $q !== '' || $estado !== 'todos';
                                 <?php endforeach; ?>
                                 <form method="POST" action="<?= View::url("$ruta/{$fila['id']}/estado") ?>"
                                       <?php if ($fila['activo']): ?>
-                                          data-confirmar="¿Desactivar «<?= View::e($fila['nombre']) ?>»? <?= View::e($def['aviso_desactivar'] ?? 'Dejará de aparecer en los formularios, pero su historial se conserva.') ?>"
+                                          data-confirmar="¿Desactivar «<?= View::e($fila['nombre']) ?>»? <?= View::e($def['aviso_desactivar'] ?? 'Se oculta de los formularios; su historial se conserva.') ?>"
                                           data-confirmar-boton="Desactivar"
                                       <?php endif; ?>>
                                     <input type="hidden" name="_csrf" value="<?= View::e($csrf) ?>">

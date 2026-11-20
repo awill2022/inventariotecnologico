@@ -26,7 +26,7 @@ $nuevo = '/movimientos/nuevo' . ($equipo ? '?equipo=' . (int) $equipo['id'] . '&
     <div>
         <h1 class="section-title"><?= $equipo ? 'Movimientos de ' . View::e($equipo['codigo']) : 'Movimientos' ?></h1>
         <p class="section-note">
-            <?= $equipo ? View::e($equipo['nombre']) . ': todos sus cambios de ubicación.' : 'Cada cambio de ubicación de un equipo: ingresos, entregas, devoluciones y traslados.' ?>
+            <?= $equipo ? View::e($equipo['nombre']) . ': todos sus cambios de ubicación.' : 'Ingresos, entregas, devoluciones y traslados.' ?>
         </p>
     </div>
     <?php if ($puedeGestionar && (!$equipo || $equipo['estado_inventario'] !== 'de_baja')): ?>
@@ -48,7 +48,7 @@ $nuevo = '/movimientos/nuevo' . ($equipo ? '?equipo=' . (int) $equipo['id'] . '&
             <div class="buscar-campo">
                 <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
                 <input type="text" id="q" name="q" value="<?= View::e($filtros['q']) ?>" maxlength="100"
-                       placeholder="Código, patrimonial o nombre del equipo" autocomplete="off">
+                       placeholder="Código o nombre del equipo" autocomplete="off">
             </div>
             <button class="btn btn-outline" type="submit">Buscar</button>
         </div>
@@ -103,7 +103,6 @@ $nuevo = '/movimientos/nuevo' . ($equipo ? '?equipo=' . (int) $equipo['id'] . '&
                 <p>Prueba con otras fechas o <a href="<?= View::url($ruta) ?>">mira todo el historial</a>.</p>
             <?php else: ?>
                 <p class="empty-title">Todavía no hay movimientos registrados.</p>
-                <p>Se registran solos al dar de alta, entregar o devolver un equipo.</p>
             <?php endif; ?>
         </div>
     </div>
@@ -123,14 +122,14 @@ $nuevo = '/movimientos/nuevo' . ($equipo ? '?equipo=' . (int) $equipo['id'] . '&
                     <th scope="col" class="acciones-col">Adjuntos</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody data-carga-lista>
                 <?php foreach ($filas as $m): ?>
                     <tr>
                         <th scope="row" class="principal">
                             <time datetime="<?= View::e(str_replace(' ', 'T', $m['fecha'])) ?>"><?= View::e(Formato::fechaHora($m['fecha'])) ?></time>
                         </th>
                         <td data-label="Equipo">
-                            <a href="<?= View::url("/equipos/{$m['equipo_id']}") ?>"><?= View::e($m['codigo']) ?></a>
+                            <a href="<?= View::url(Navegacion::desde("/equipos/{$m['equipo_id']}")) ?>"><?= View::e($m['codigo']) ?></a>
                             <span class="sub"><?= View::e($m['equipo']) ?></span>
                         </td>
                         <td data-label="Traslado">
@@ -153,7 +152,7 @@ $nuevo = '/movimientos/nuevo' . ($equipo ? '?equipo=' . (int) $equipo['id'] . '&
                             <?php endif; ?>
                         </td>
                         <td class="acciones">
-                            <a class="btn-link" href="<?= View::url("/movimientos/{$m['id']}/adjuntos") ?>">
+                            <a class="btn-link" href="<?= View::url(Navegacion::desde("/movimientos/{$m['id']}/adjuntos")) ?>">
                                 <svg class="icon" aria-hidden="true"><use href="#i-paperclip"/></svg>
                                 <?= (int) $m['adjuntos'] ? Formato::plural((int) $m['adjuntos'], 'archivo', 'archivos') : 'Adjuntar' ?><span class="sr-only"> al movimiento de <?= View::e($m['codigo']) ?></span>
                             </a>

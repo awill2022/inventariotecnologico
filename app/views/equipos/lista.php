@@ -1,7 +1,7 @@
 <?php
 /**
  * Listado de equipos: buscador, filtros, tabla con selección para imprimir etiquetas y paginación.
- * @var array $filtros         q, categoria, ubicacion, area, operativo, inventario
+ * @var array $filtros         q, categoria, ubicacion, area, operativo, inventario, antiguedad
  * @var array $resultado       filas, total, pagina, paginas
  * @var array $categorias      [id => nombre]
  * @var array $ubicaciones     [id => "Ubicación · Sede"]
@@ -18,14 +18,16 @@ $activos = array_filter([
     'ubicacion'  => $filtros['ubicacion'],
     'area'       => $filtros['area'],
     'operativo'  => $filtros['operativo'],
+    'antiguedad' => $filtros['antiguedad'],
     'inventario' => $filtros['inventario'] === 'vigentes' ? '' : $filtros['inventario'],
 ], fn ($v) => $v !== '' && $v !== null);
 $hayFiltro = $activos !== [];
-$avanzados = array_intersect_key($activos, array_flip(['categoria', 'ubicacion', 'area', 'operativo']));
+$avanzados = array_intersect_key($activos, array_flip(['categoria', 'ubicacion', 'area', 'operativo', 'antiguedad']));
 
 $selects = [
     'categoria' => ['Categoría', $categorias, 'Todas'],
     'operativo' => ['Estado operativo', Equipo::OPERATIVOS, 'Todos'],
+    'antiguedad' => ['Antigüedad', array_map(fn ($n) => $n[0], Antiguedad::NIVELES), 'Todas'],
     'ubicacion' => ['Ubicación', $ubicaciones, 'Todas'],
     'area'      => ['Área propietaria', $areas, 'Todas'],
 ];
@@ -33,7 +35,7 @@ $selects = [
 <div class="page-head">
     <div>
         <h1 class="section-title">Equipos</h1>
-        <p class="section-note">Inventario de bienes tecnológicos del instituto, con su ubicación, estado y responsable.</p>
+        <p class="section-note">Ubicación, estado y responsable de cada bien tecnológico.</p>
     </div>
     <?php if ($puedeGestionar): ?>
         <a class="btn btn-primary" href="<?= View::url('/equipos/nuevo') ?>">
@@ -51,7 +53,7 @@ $selects = [
         <div class="buscar-campo">
             <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
             <input type="text" id="q" name="q" value="<?= View::e($filtros['q']) ?>" maxlength="100"
-                   placeholder="Código, patrimonial, serie, nombre o marca" autocomplete="off">
+                   placeholder="Código, serie, nombre o marca" autocomplete="off">
         </div>
         <button class="btn btn-outline" type="submit">Buscar</button>
     </div>
@@ -116,10 +118,8 @@ $selects = [
                 <p>Prueba con otra palabra o <a href="<?= View::url($ruta) ?>">mira todos los equipos vigentes</a>.</p>
             <?php else: ?>
                 <p class="empty-title">Todavía no hay equipos registrados.</p>
-                <?php if ($puedeGestionar): ?>
-                    <p>Usa el botón «Nuevo equipo» para registrar el primero.</p>
-                <?php else: ?>
-                    <p>La Unidad de Inventario es quien los registra.</p>
+                <?php if (!$puedeGestionar): ?>
+                    <p>Los registra la Unidad de Inventario.</p>
                 <?php endif; ?>
             <?php endif; ?>
         </div>
@@ -132,7 +132,7 @@ $selects = [
         <div class="seleccion" data-seleccion>
             <label class="check" data-solo-js hidden>
                 <input type="checkbox" data-seleccionar-todos>
-                <span>Seleccionar esta página</span>
+                <span>Seleccionar todos los mostrados</span>
             </label>
             <button class="btn btn-outline" type="submit" form="form-etiquetas" data-imprimir-seleccion>
                 <svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg>
@@ -153,9 +153,10 @@ $selects = [
                     <th scope="col">Ubicación</th>
                     <th scope="col">Responsable</th>
                     <th scope="col">Estado</th>
+                    <th scope="col">Antigüedad</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody data-carga-lista>
                 <?php foreach ($filas as $f): ?>
                     <?php $modelo = trim(($f['marca'] ?? '') . ' ' . ($f['modelo'] ?? '')); ?>
                     <tr <?= $f['estado_inventario'] === 'de_baja' ? 'class="is-inactiva"' : '' ?>>
@@ -166,10 +167,7 @@ $selects = [
                             </label>
                         </td>
                         <th scope="row" class="principal">
-                            <a href="<?= View::url("/equipos/{$f['id']}") ?>"><?= View::e($f['codigo']) ?></a>
-                            <?php if ($f['codigo_patrimonial']): ?>
-                                <span class="sub"><?= View::e($f['codigo_patrimonial']) ?></span>
-                            <?php endif; ?>
+                            <a href="<?= View::url(Navegacion::desde("/equipos/{$f['id']}")) ?>"><?= View::e($f['codigo']) ?></a>
                         </th>
                         <td data-label="Equipo">
                             <?= View::e($f['nombre']) ?>
@@ -196,6 +194,10 @@ $selects = [
                                     <span class="sello sello--<?= $s['clase'] ?>"><?= View::e($s['texto']) ?></span>
                                 <?php endforeach; ?>
                             </span>
+                        </td>
+                        <td data-label="Antigüedad">
+                            <?php $edad = Antiguedad::sello($f['antiguedad']); ?>
+                            <span class="edad edad--<?= $edad['clase'] ?>"><?= View::e($edad['texto']) ?></span>
                         </td>
                     </tr>
                 <?php endforeach; ?>

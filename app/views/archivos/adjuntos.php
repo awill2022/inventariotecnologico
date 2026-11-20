@@ -40,7 +40,7 @@ $campoError  = fn (string $c) => isset($errores[$c]) ? 'aria-invalid="true"' : '
                     <dt><?= View::e($rotulo) ?></dt>
                     <dd>
                         <?php if (!empty($dato['url'])): ?>
-                            <a href="<?= View::url($dato['url']) ?>"><?= View::e($dato['texto']) ?></a>
+                            <a href="<?= View::url(Navegacion::desde($dato['url'])) ?>"><?= View::e($dato['texto']) ?></a>
                         <?php else: ?>
                             <?= View::e($dato['texto']) ?>
                         <?php endif; ?>
@@ -100,7 +100,7 @@ $campoError  = fn (string $c) => isset($errores[$c]) ? 'aria-invalid="true"' : '
                             </a>
                             <?php if ($puedeSubir): ?>
                                 <form method="POST" action="<?= View::url("/archivos/{$a['id']}/eliminar") ?>"
-                                      data-confirmar="¿Eliminar «<?= View::e($a['nombre_original']) ?>»? El archivo se borra y no se puede recuperar."
+                                      data-confirmar="¿Eliminar «<?= View::e($a['nombre_original']) ?>»? No se puede deshacer."
                                       data-confirmar-boton="Eliminar">
                                     <input type="hidden" name="_csrf" value="<?= View::e($csrf) ?>">
                                     <button class="btn-link btn-link--muted" type="submit">

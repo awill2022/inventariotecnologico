@@ -168,7 +168,21 @@
 }
 
 @container page (min-width: 700px) {
-  .form-grupo-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-5); }
+  /* Dos columnas simétricas: cada campo usa las mismas 4 filas (rótulo, control, ayuda, error) que su vecino,
+     así los controles quedan alineados aunque uno tenga ayuda o un rótulo de dos líneas */
+  .form-grupo-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s-5);
+    row-gap: var(--s-3);
+  }
+  .form-grupo-campos > .field {
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 6px;
+    align-items: start;
+  }
+  .form-grupo-campos > .field > label,
+  .form-grupo-campos > .field > .field-label { align-self: end; }
   .form-grupo-campos > .field:has(textarea) { grid-column: 1 / -1; }
 }
 
@@ -178,8 +192,12 @@
   .tabla-equipos .col-check { position: static; width: 44px; }
   .tabla-equipos .principal { padding-right: var(--s-3); white-space: nowrap; }
   .tabla-equipos .principal a::after { content: none; }
-  .ficha-head { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
-  .ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  /* Título y acciones en la misma fila solo si caben; si no, las acciones bajan a su propia fila
+     (con grid el título se encogía a casi 0 y quedaba debajo de los botones) */
+  .ficha-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-4); }
+  .ficha-id { flex: 1 1 24rem; min-width: 0; }
+  .ficha-acciones { flex: 0 1 auto; justify-content: flex-end; }
+  .ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
   .ficha-ancha { grid-column: 1 / -1; }
 }
 

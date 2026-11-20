@@ -24,6 +24,30 @@ final class Persona extends Catalogo
         return 'FROM personas t LEFT JOIN areas a ON a.id = t.area_id';
     }
 
+    /** Al desactivar a la persona también olvida los dispositivos recordados de su cuenta. */
+    public function cambiarEstado(int $id, bool $activo): void
+    {
+        parent::cambiarEstado($id, $activo);
+        if (!$activo) {
+            (new DispositivoReporte())->olvidarDePersona($id);
+        }
+    }
+
+    /**
+     * Cuenta de docente (rol consulta, activa) de la persona, para proponerla en el login desde el QR.
+     * @return ?array{usuario: string, nombre: string}
+     */
+    public function cuentaDocente(int $id): ?array
+    {
+        return $this->fetchOne(
+            "SELECT u.usuario, CONCAT(p.nombres, ' ', p.apellidos) AS nombre
+               FROM usuarios u JOIN personas p ON p.id = u.persona_id
+              WHERE p.id = :id AND p.activo = 1 AND u.activo = 1 AND u.rol = 'consulta'
+              LIMIT 1",
+            [':id' => $id]
+        );
+    }
+
     /**
      * Personas activas que todavía no tienen cuenta de usuario, para el alta de usuarios.
      * @return array [id => "Apellidos Nombres · cédula"]
@@ -63,17 +87,23 @@ final class Persona extends Catalogo
     }
 
     /**
-     * Personas activas con una cuenta activa de técnico: quienes pueden atender un mantenimiento.
-     * $incluirId agrega ese técnico aunque ya no cumpla (valor ya guardado).
+     * Personas activas con una cuenta activa de técnico o de administrador: quienes pueden atender
+     * un mantenimiento (el administrador también toma reportes). Los administradores llevan la marca
+     * «(administrador)». $incluirId agrega esa persona aunque ya no cumpla (valor ya guardado).
      * @return array [id => "Apellidos Nombres"]
      */
     public function opcionesTecnicos(?int $incluirId = null): array
     {
         $filas = $this->fetchAll(
-            "SELECT p.id, CONCAT(p.apellidos, ' ', p.nombres) AS texto
+            "SELECT p.id,
+                    CONCAT(p.apellidos, ' ', p.nombres,
+                           IF(EXISTS (SELECT 1 FROM usuarios u WHERE u.persona_id = p.id AND u.rol = 'administrador' AND u.activo = 1)
+                              AND NOT EXISTS (SELECT 1 FROM usuarios u WHERE u.persona_id = p.id AND u.rol = 'tecnico' AND u.activo = 1),
+                              ' (administrador)', '')) AS texto
                FROM personas p
               WHERE (p.activo = 1 AND EXISTS (SELECT 1 FROM usuarios u
-                                               WHERE u.persona_id = p.id AND u.rol = 'tecnico' AND u.activo = 1))
+                                               WHERE u.persona_id = p.id AND u.rol IN ('tecnico', 'administrador')
+                                                 AND u.activo = 1))
                  OR p.id <=> :incluir
               ORDER BY p.apellidos, p.nombres",
             [':incluir' => $incluirId]

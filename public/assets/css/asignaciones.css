@@ -42,8 +42,11 @@
 
 @container page (min-width: 880px) {
   .mas-filtros-campos--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .tabla-asignaciones .principal,
+  /* Solo el código del equipo va sin cortes; su descripción puede bajar de línea */
+  .tabla-asignaciones .principal > a,
   .tabla-movimientos .principal { white-space: nowrap; }
+  /* Devolución · Acta · Adjuntos (n) caben en una línea: las que bajan son persona y fechas */
+  .tabla-asignaciones .acciones { white-space: nowrap; }
 }
 
 @media print {

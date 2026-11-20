@@ -6,7 +6,8 @@
   'use strict';
 
   function dibujarQR(texto) {
-    var qr = qrcode(0, 'M');
+    // Corrección baja (L): con la etiqueta de 22 mm cada módulo queda más grande y se lee mejor
+    var qr = qrcode(0, 'L');
     qr.addData(texto);
     qr.make();
     var n = qr.getModuleCount();
@@ -23,7 +24,8 @@
   }
 
   if (typeof qrcode === 'function') {
-    document.querySelectorAll('.etiqueta-qr[data-qr]').forEach(function (caja) {
+    // Etiquetas (.etiqueta-qr) y hoja de vida del equipo (.rep-qr)
+    document.querySelectorAll('[data-qr]').forEach(function (caja) {
       caja.innerHTML = dibujarQR(caja.dataset.qr);
     });
   }
@@ -31,5 +33,18 @@
   var boton = document.querySelector('[data-imprimir]');
   if (boton) {
     boton.addEventListener('click', function () { window.print(); });
+  }
+
+  // "Volver": si la hoja se abrió en una pestaña nueva (etiquetas, actas), la cierra para no
+  // acumular pestañas; la pestaña de origen sigue abierta. Si el navegador no deja cerrarla,
+  // o la hoja se abrió en la misma pestaña (reportes), navega a la ruta del enlace.
+  var volver = document.querySelector('[data-volver]');
+  if (volver && window.history.length <= 1) {
+    volver.addEventListener('click', function (e) {
+      e.preventDefault();
+      var destino = volver.href;
+      window.close();
+      setTimeout(function () { window.location.href = destino; }, 300);
+    });
   }
 })();

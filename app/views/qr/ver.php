@@ -1,6 +1,6 @@
 <?php
 /**
- * Página pública del QR (/q/{token}): ficha técnica del equipo con el aspecto de su etiqueta patrimonial.
+ * Página pública del QR (/q/{token}): ficha técnica del equipo con el aspecto de su etiqueta del equipo.
  * No muestra número de serie, valor, proveedor ni historial.
  * @var array   $e         Equipo::porId()
  * @var string  $token
@@ -11,6 +11,8 @@
  * @var bool    $verFicha  el rol puede abrir la ficha completa del panel
  * @var ?string $ok        reporte enviado (al volver del formulario)
  * @var ?string $aviso     por qué no se pudo abrir el formulario
+ * @var ?string $dispositivo  nombre del docente si se le reconoce por dispositivo recordado (sin sesión)
+ * @var string  $csrf
  */
 $deBaja = $e['estado_inventario'] === 'de_baja';
 $sellos = Formato::sellosEquipo($e);
@@ -64,9 +66,6 @@ if ($abierto) {
 
         <header class="qr-cabecera">
             <p class="qr-codigo"><?= View::e($e['codigo']) ?></p>
-            <?php if ($e['codigo_patrimonial']): ?>
-                <p class="qr-patr">Código patrimonial <?= View::e($e['codigo_patrimonial']) ?></p>
-            <?php endif; ?>
             <h1 class="qr-nombre" id="qr-nombre"><?= View::e($e['nombre']) ?></h1>
             <p class="qr-modelo"><?= View::e(implode(' · ', array_filter([$modelo, $e['categoria']]))) ?></p>
             <p class="qr-sellos">
@@ -80,7 +79,7 @@ if ($abierto) {
         <?php if ($deBaja): ?>
             <p class="qr-nota qr-nota--bad">
                 <svg class="icon" aria-hidden="true"><use href="#i-archive"/></svg>
-                Dado de baja el <?= View::e(Formato::fecha($e['fecha_baja'])) ?>: ya no forma parte del inventario vigente.
+                Dado de baja el <?= View::e(Formato::fecha($e['fecha_baja'])) ?>.
             </p>
         <?php elseif ($trabajoAbierto): ?>
             <p class="qr-nota">
@@ -126,16 +125,16 @@ if ($abierto) {
             <p>Este equipo ya no recibe reportes de falla.</p>
         <?php elseif ($acceso === 'a_cargo'): ?>
             <h2 class="qr-subtitulo" id="qr-t-acciones">Este equipo está a tu cargo</h2>
-            <p>¿Presenta una falla? Cuéntanos qué ocurre y, si puedes, adjunta fotos para que el técnico vea el problema.</p>
+            <p>¿Tiene una falla? Repórtala con fotos si puedes.</p>
         <?php elseif ($acceso === 'docente'): ?>
             <h2 class="qr-subtitulo" id="qr-t-acciones">Este equipo está a cargo de otra persona</h2>
-            <p>Solo su responsable puede reportar fallas. Si notas un problema, avísale o comunícate con Soporte TI.</p>
+            <p>Solo su responsable puede reportar fallas. Avísale o contacta a Soporte TI.</p>
         <?php elseif ($acceso === 'panel'): ?>
             <h2 class="qr-subtitulo" id="qr-t-acciones">Gestión del equipo</h2>
-            <p>Los reportes de falla los envía el docente que tiene el equipo. Desde el panel puedes ver la ficha completa y su historial.</p>
+            <p>Las fallas las reporta el docente a cargo. La ficha completa está en el panel.</p>
         <?php else: ?>
             <h2 class="qr-subtitulo" id="qr-t-acciones">¿Este equipo tiene una falla?</h2>
-            <p>Si lo tienes a tu cargo, repórtala aquí. Por seguridad te pediremos iniciar sesión con tu cuenta institucional.</p>
+            <p>Si está a tu cargo, repórtala aquí (requiere iniciar sesión).</p>
         <?php endif; ?>
 
         <div class="qr-botones">
@@ -155,5 +154,13 @@ if ($abierto) {
                 <a class="btn btn-outline" href="<?= View::url('/docente') ?>">Ir a mis equipos</a>
             <?php endif; ?>
         </div>
+
+        <?php if ($dispositivo && $acceso !== 'baja'): ?>
+            <form class="qr-recordado" method="POST" action="<?= View::url("/q/$token/olvidar") ?>">
+                <input type="hidden" name="_csrf" value="<?= View::e($csrf) ?>">
+                <p>Dispositivo recordado de <strong><?= View::e($dispositivo) ?></strong>.</p>
+                <button class="btn btn-text" type="submit">Olvidar este dispositivo</button>
+            </form>
+        <?php endif; ?>
     </section>
 </div>

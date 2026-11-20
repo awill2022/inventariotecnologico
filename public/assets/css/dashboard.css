@@ -31,6 +31,19 @@
 .tablero-sub span { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 0.875rem; }
 .tablero-vacio { color: var(--ink-2); }
 .tablero-mas { color: var(--ink-2); font-size: 0.9375rem; }
+/* Aviso de equipos por renovar, encima de las barras de antigüedad */
+.tablero-alerta {
+  display: flex;
+  gap: var(--s-2);
+  align-items: flex-start;
+  padding: var(--s-2) var(--s-3);
+  border-left: 3px solid var(--bad);
+  background: var(--bad-50);
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+.tablero-alerta .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--bad); }
+.tablero-alerta a { font-weight: 600; white-space: nowrap; }
 
 /* ---------- Barras: nombre y número arriba, la barra debajo ---------- */
 .barras { display: grid; gap: var(--s-1); }

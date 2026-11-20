@@ -10,7 +10,9 @@
 final class ArchivoController extends Controller
 {
     /** Tipos que se pueden elegir al subir, según dónde. */
-    private const TIPOS_ASIGNACION = ['acta_entrega', 'acta_devolucion', 'otro'];
+    private const TIPOS_ASIGNACION = ['acta_entrega', 'acta_devolucion', 'foto_entrega', 'otro'];
+    /** Tipos que solo admiten fotos (se imprimen en el acta). */
+    private const SOLO_FOTOS = ['foto_entrega'];
     private const TIPOS_MOVIMIENTO = ['respaldo_traslado', 'otro'];
     private const DESCRIPCION_MAX  = 255;
 
@@ -92,8 +94,8 @@ final class ArchivoController extends Controller
 
         $this->pagina([
             'titulo'      => "Adjuntos de la entrega de {$as['codigo']}",
-            'intro'       => 'Sube el acta firmada (escaneada en PDF o como foto) para que quede junto a la entrega.',
-            'volver'      => ['url' => '/asignaciones', 'texto' => 'Volver a asignaciones'],
+            'intro'       => 'Acta firmada en PDF o foto. Las «Fotos del estado de entrega» se imprimen en el acta.',
+            'volver'      => Navegacion::ficha("los adjuntos de la entrega de {$as['codigo']}", '/asignaciones'),
             'contexto'    => $contexto,
             'enlaceExtra' => ['url' => "/asignaciones/$id/acta", 'texto' => 'Imprimir el acta para firmar'],
             'archivos'    => (new Archivo())->de('asignacion_id', $id),
@@ -135,8 +137,8 @@ final class ArchivoController extends Controller
 
         $this->pagina([
             'titulo'      => "Adjuntos del traslado de {$m['codigo']}",
-            'intro'       => 'Sube el documento que respalda el traslado: memorando, orden o acta firmada.',
-            'volver'      => ['url' => '/movimientos?equipo=' . (int) $m['equipo_id'], 'texto' => "Volver a los movimientos de {$m['codigo']}"],
+            'intro'       => 'Memorando, orden o acta firmada del traslado.',
+            'volver'      => Navegacion::ficha("los adjuntos del traslado de {$m['codigo']}", '/movimientos?equipo=' . (int) $m['equipo_id']),
             'contexto'    => $contexto,
             'enlaceExtra' => null,
             'archivos'    => (new Archivo())->de('movimiento_id', $id),
@@ -192,7 +194,8 @@ final class ArchivoController extends Controller
         if (count($archivos) !== 1) {
             $errores['archivo'] = $archivos ? 'Sube un archivo a la vez.' : 'Elige el archivo que quieres subir.';
         } else {
-            $datos = Subida::validar($archivos[0], Subida::DOCUMENTOS + Subida::FOTOS);
+            $soloFotos = in_array($tipo, self::SOLO_FOTOS, true);
+            $datos = Subida::validar($archivos[0], $soloFotos ? Subida::FOTOS : Subida::DOCUMENTOS + Subida::FOTOS);
             if ($datos['error']) {
                 $errores['archivo'] = $datos['error'];
             }

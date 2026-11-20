@@ -114,7 +114,7 @@ final class ComponenteController extends Controller
             'id'         => $componenteId,
             'accion'     => "/equipos/$id/componentes/$componenteId/retirar",
             'encabezado' => "Retirar «{$componente['tipo']}» de {$equipo['codigo']}",
-            'intro'      => 'El componente deja de figurar como instalado y pasa al historial del equipo.',
+            'intro'      => 'Deja de figurar como instalado y pasa al historial.',
             'boton'      => 'Retirar componente',
             'campos'     => $this->camposRetiro($componente),
             'valores'    => Session::flash('form_old') ?? ['fecha_retiro' => date('Y-m-d'), 'observaciones' => $componente['observaciones']],
@@ -153,7 +153,7 @@ final class ComponenteController extends Controller
             $this->volver($ruta, $datos, []);
         }
 
-        Session::flash('ok', "Se retiró «{$componente['tipo']}». Queda en el historial del equipo.");
+        Session::flash('ok', "Se retiró «{$componente['tipo']}».");
         $this->redirect($mant ? "/mantenimientos/$mantId" : "/equipos/$id");
     }
 
@@ -166,9 +166,9 @@ final class ComponenteController extends Controller
 
         return [
             ['nombre' => 'tipo', 'etiqueta' => 'Tipo de componente', 'tipo' => 'text', 'requerido' => true,
-             'min' => 2, 'max' => 100, 'sugerencias' => $tipos, 'ayuda' => 'Por ejemplo: Memoria RAM, Almacenamiento, Batería.'],
+             'min' => 2, 'max' => 100, 'sugerencias' => $tipos, 'placeholder' => 'Memoria RAM'],
             ['nombre' => 'capacidad', 'etiqueta' => 'Capacidad', 'tipo' => 'text', 'max' => 100,
-             'ayuda' => 'Por ejemplo: 8 GB, 512 GB, 65 W.'],
+             'placeholder' => '8 GB'],
             ['nombre' => 'marca', 'etiqueta' => 'Marca', 'tipo' => 'text', 'max' => 100],
             ['nombre' => 'modelo', 'etiqueta' => 'Modelo', 'tipo' => 'text', 'max' => 120],
             ['nombre' => 'numero_serie', 'etiqueta' => 'Número de serie', 'tipo' => 'text', 'max' => 120],
@@ -184,7 +184,7 @@ final class ComponenteController extends Controller
             ['nombre' => 'fecha_retiro', 'etiqueta' => 'Fecha de retiro', 'tipo' => 'fecha', 'requerido' => true,
              'max_valor' => date('Y-m-d'), 'min_valor' => $componente['fecha_instalacion'] ?: null],
             ['nombre' => 'observaciones', 'etiqueta' => 'Observaciones', 'tipo' => 'textarea', 'max' => 500,
-             'ayuda' => 'Por qué se retiró y a dónde fue la pieza (por ejemplo: dañada, se reemplazó por una de mayor capacidad).'],
+             'placeholder' => 'Dañada, se reemplazó por una de mayor capacidad'],
         ];
     }
 
@@ -201,8 +201,8 @@ final class ComponenteController extends Controller
             'id'         => $cid,
             'accion'     => $cid ? "/equipos/$id/componentes/$cid" : "/equipos/$id/componentes",
             'encabezado' => $cid ? "Editar «{$componente['tipo']}» de {$equipo['codigo']}" : "Instalar componente en {$equipo['codigo']}",
-            'intro'      => $cid ? 'Corrige los datos del componente. Si se sacó del equipo, usa «Retirar».'
-                                 : "{$equipo['nombre']}. Registra una pieza instalada en el equipo.",
+            'intro'      => $cid ? 'Si se sacó del equipo, usa «Retirar».'
+                                 : "{$equipo['nombre']}.",
             'boton'      => $cid ? 'Guardar cambios' : 'Registrar componente',
             'campos'     => $this->campos($equipo),
             'valores'    => Session::flash('form_old') ?? $valores,

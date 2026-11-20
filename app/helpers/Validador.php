@@ -5,10 +5,11 @@
  * Cada campo es un arreglo:
  *   nombre    => nombre del input y de la columna
  *   etiqueta  => texto del <label>
- *   tipo      => 'text' | 'textarea' | 'select' | 'password' | 'fecha' | 'fechahora' | 'numero' | 'fijo'
+ *   tipo      => 'text' | 'textarea' | 'select' | 'password' | 'fecha' | 'fechahora' | 'numero' | 'entero' | 'fijo'
  *                ('fijo' solo se muestra: no se lee del formulario ni se guarda;
  *                 'fecha' espera AAAA-MM-DD; 'fechahora' espera AAAA-MM-DDTHH:MM (datetime-local)
- *                 y devuelve 'AAAA-MM-DD HH:MM:00'; 'numero' es un decimal con hasta 2 decimales)
+ *                 y devuelve 'AAAA-MM-DD HH:MM:00'; 'numero' es un decimal con hasta 2 decimales;
+ *                 'entero' es un número entero sin signo y devuelve int)
  *   min_valor, max_valor => rango permitido (opcional): fechas 'AAAA-MM-DD', fecha y hora
  *                'AAAA-MM-DD HH:MM' o números
  *   requerido => bool (opcional)
@@ -72,10 +73,11 @@ final class Validador
                 continue;
             }
 
-            if ($tipo === 'fecha' || $tipo === 'fechahora' || $tipo === 'numero') {
+            if ($tipo === 'fecha' || $tipo === 'fechahora' || $tipo === 'numero' || $tipo === 'entero') {
                 [$limpio[$nombre], $error] = match ($tipo) {
                     'fecha'     => self::fecha($campo, $valor),
                     'fechahora' => self::fechaHora($campo, $valor),
+                    'entero'    => self::entero($campo, $valor),
                     default     => self::numero($campo, $valor),
                 };
                 if ($error !== null) {
@@ -203,6 +205,23 @@ final class Validador
             return [$valor, 'El valor es demasiado grande.'];
         }
         return [$valor, null];
+    }
+
+    /** Entero sin signo dentro de min_valor y max_valor (p. ej. un año o una cantidad de años). @return array{0: ?int, 1: ?string} */
+    private static function entero(array $campo, string $valor): array
+    {
+        $valor = str_replace(' ', '', $valor);
+        if (!preg_match('/^\d{1,9}$/', $valor)) {
+            return [null, 'Escribe solo números enteros, sin puntos ni comas.'];
+        }
+        $n = (int) $valor;
+        if (isset($campo['min_valor']) && $n < $campo['min_valor']) {
+            return [$n, "No puede ser menor que {$campo['min_valor']}."];
+        }
+        if (isset($campo['max_valor']) && $n > $campo['max_valor']) {
+            return [$n, "No puede ser mayor que {$campo['max_valor']}."];
+        }
+        return [$n, null];
     }
 
     /** @return array{0: ?string, 1: ?string} [valor, error] */

@@ -5,6 +5,7 @@
  * @var string $token
  * @var array  $reporte  DocenteController::datosFormulario()
  * @var string $csrf
+ * @var ?string $dispositivo  nombre del docente si entra por dispositivo recordado (sin sesión)
  */
 $modelo = trim(($e['marca'] ?? '') . ' ' . ($e['modelo'] ?? ''));
 $equipoFijo = ['id' => (int) $e['id'], 'codigo' => $e['codigo'], 'nombre' => $e['nombre']];
@@ -25,7 +26,13 @@ $qrToken = $token;
             <?php if ($modelo): ?><span class="qr-equipo-modelo"><?= View::e($modelo) ?></span><?php endif; ?>
         </div>
 
-        <p class="section-note">Tu reporte crea una solicitud de diagnóstico para el equipo técnico.</p>
+        <p class="section-note">Se envía a Soporte TI como solicitud de diagnóstico.</p>
+        <?php if ($dispositivo): ?>
+            <p class="qr-quien">
+                <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+                <span>Reportas como <strong><?= View::e($dispositivo) ?></strong> (dispositivo recordado).</span>
+            </p>
+        <?php endif; ?>
 
         <?php if ($reporte['error']): ?>
             <div class="notice notice--error" role="alert">

@@ -18,8 +18,7 @@ $id = (int) $e['id'];
     <div>
         <h1 class="section-title">Especificaciones de <?= View::e($e['codigo']) ?></h1>
         <p class="section-note">
-            <?= View::e($e['nombre']) ?>. Una fila por dato, por ejemplo «Memoria RAM: 16 GB».
-            Para quitar una, usa «Quitar» o deja vacíos sus dos campos.
+            <?= View::e($e['nombre']) ?>. Una fila por dato, p. ej. «Memoria RAM: 16 GB».
         </p>
     </div>
 </div>

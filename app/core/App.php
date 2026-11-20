@@ -28,6 +28,14 @@ final class App
         $router->dispatch($_SERVER['REQUEST_METHOD'], self::path());
     }
 
+    /** Arranque para scripts de consola (database/*.php): configuración y autoload, sin sesión ni rutas. */
+    public static function consola(): void
+    {
+        self::$config = require APP_PATH . '/config/config.php';
+        date_default_timezone_set(self::config('app.timezone', 'UTC'));
+        spl_autoload_register([self::class, 'autoload']);
+    }
+
     /** Lee un valor de configuración con notación de puntos: 'db.host'. */
     public static function config(string $key, mixed $default = null): mixed
     {
@@ -89,7 +97,7 @@ final class App
         try {
             View::render('errors/403', [
                 'titulo'  => 'Algo salió mal',
-                'mensaje' => 'No pudimos completar lo que pediste. Inténtalo de nuevo en unos minutos; si sigue pasando, avisa al administrador.',
+                'mensaje' => 'No pudimos completar la acción. Inténtalo de nuevo; si persiste, avisa al administrador.',
             ], 'auth');
         } catch (Throwable) {
             echo 'Ocurrió un error inesperado. Inténtalo de nuevo en unos minutos.';

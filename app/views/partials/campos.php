@@ -1,10 +1,12 @@
 <?php
 /**
  * Campos de un formulario armados desde su definición (formato de Validador).
- * Admite text, textarea, select, password, fecha, fechahora, numero y fijo (solo se muestra).
- * @var array $campos   definición de campos (además: inputmode, autocomplete, ayuda, valor de los fijos,
+ * Admite text, textarea, select, password, fecha, fechahora, numero, entero y fijo (solo se muestra).
+ * @var array $campos   definición de campos (además: inputmode, autocomplete, ayuda, placeholder, valor de los fijos,
  *                      data => [nombre => valor] para atributos data-* que usa el JavaScript,
- *                      sugerencias => [texto, ...] para un <datalist> en los campos de texto)
+ *                      sugerencias => [texto, ...] para un <datalist> en los campos de texto,
+ *                      accion => ['texto' => ..., 'data' => [nombre => valor]] botón junto a la ayuda
+ *                      que usa el JavaScript; queda oculto sin JavaScript)
  * @var array $valores  valores a mostrar (las claves nunca se devuelven)
  * @var array $errores  errores por campo
  */
@@ -29,7 +31,9 @@
     $attrs   = 'id="' . $idCampo . '" name="' . View::e($nombre) . '" aria-describedby="' . $describe . '"'
              . (!empty($campo['requerido']) ? ' required' : '')
              . ($error ? ' aria-invalid="true"' : '')
-             . (isset($campo['inputmode']) ? ' inputmode="' . View::e($campo['inputmode']) . '"' : '');
+             . (isset($campo['inputmode']) ? ' inputmode="' . View::e($campo['inputmode']) . '"' : '')
+             . (!empty($campo['placeholder']) && $campo['tipo'] !== 'select'
+                 ? ' placeholder="' . View::e($campo['placeholder']) . '"' : '');
     foreach ($campo['data'] ?? [] as $dato => $datoValor) {
         $attrs .= ' data-' . View::e($dato) . '="' . View::e((string) $datoValor) . '"';
     }
@@ -65,6 +69,9 @@
             <input type="datetime-local" <?= $attrs ?> value="<?= View::e($local($valor)) ?>"
                 <?= isset($campo['min_valor']) ? 'min="' . View::e($local($campo['min_valor'])) . '"' : '' ?>
                 <?= isset($campo['max_valor']) ? 'max="' . View::e($local($campo['max_valor'])) . '"' : '' ?>>
+        <?php elseif ($campo['tipo'] === 'entero'): ?>
+            <input type="text" <?= $attrs ?> value="<?= View::e($valor) ?>" inputmode="numeric" autocomplete="off"
+                maxlength="<?= strlen((string) ($campo['max_valor'] ?? 999999999)) ?>">
         <?php elseif ($campo['tipo'] === 'numero'): ?>
             <input type="text" <?= $attrs ?> value="<?= View::e($valor) ?>" inputmode="decimal" autocomplete="off" maxlength="14">
         <?php elseif ($campo['tipo'] === 'password'): ?>
@@ -89,6 +96,17 @@
 
         <?php if (!empty($campo['ayuda'])): ?>
             <p class="field-help" id="<?= $idCampo ?>-ayuda"><?= View::e($campo['ayuda']) ?></p>
+        <?php endif; ?>
+        <?php if (!empty($campo['accion'])): ?>
+            <?php
+            $accionAttrs = '';
+            foreach ($campo['accion']['data'] ?? [] as $dato => $datoValor) {
+                $accionAttrs .= ' data-' . View::e($dato) . '="' . View::e((string) $datoValor) . '"';
+            }
+            ?>
+            <button class="btn-link field-accion" type="button" aria-controls="<?= $idCampo ?>"<?= $accionAttrs ?> hidden>
+                <?= View::e($campo['accion']['texto']) ?>
+            </button>
         <?php endif; ?>
         <p class="field-error" id="<?= $idCampo ?>-error" <?= $error ? '' : 'hidden' ?>><?= View::e($error) ?></p>
     </div>

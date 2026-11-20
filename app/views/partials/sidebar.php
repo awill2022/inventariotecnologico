@@ -12,10 +12,10 @@ $roles  = [
 ?>
 <aside class="side" id="menu-principal">
     <a class="side-brand" href="<?= View::url('/panel') ?>" aria-label="Inventario Tecnológico, inicio">
-        <img src="<?= View::e(App::config('app.escudo')) ?>" alt="" width="48" height="48">
+        <img src="<?= View::asset(App::config('app.escudo')) ?>" alt="" width="48" height="48">
         <span class="side-brand-text">
-            <span class="side-brand-name">Inventario Tecnológico</span>
-            <span class="side-brand-inst">ISTSGA · San Gabriel</span>
+            <span class="side-brand-name">SAN GABRIEL</span>
+            <span class="side-brand-inst">Instituto Superior Tecnológico</span>
         </span>
     </a>
 

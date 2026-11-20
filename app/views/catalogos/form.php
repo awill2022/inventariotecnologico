@@ -15,6 +15,7 @@
  * @var ?string $boton       texto del botón de guardar
  * @var ?string $aviso       advertencia destacada sobre el formulario
  * @var ?array  $ocultos     [nombre => valor] que viajan con el formulario (p. ej. a dónde volver)
+ * @var ?array  $fotosCampo  bloque de fotos (partials/campo_fotos.php); vuelve el formulario multipart
  */
 $ruta       = $def['ruta'];
 $accion   ??= $id ? "$ruta/$id" : $ruta;
@@ -23,6 +24,7 @@ $boton    ??= $id ? 'Guardar cambios' : 'Guardar';
 $intro    ??= null;
 $aviso    ??= null;
 $ocultos  ??= [];
+$fotosCampo ??= null;
 ?>
 <a class="volver" href="<?= View::url($ruta) ?>">
     <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
@@ -35,7 +37,6 @@ $ocultos  ??= [];
         <?php if ($intro): ?>
             <p class="section-note"><?= View::e($intro) ?></p>
         <?php endif; ?>
-        <p class="section-note">Los campos marcados con <span class="req" aria-hidden="true">*</span> son obligatorios.</p>
     </div>
 </div>
 
@@ -55,13 +56,18 @@ $ocultos  ??= [];
     </div>
 <?php endif; ?>
 
-<form class="panel form" method="POST" action="<?= View::url($accion) ?>" novalidate data-form-validar>
+<form class="panel form" method="POST" action="<?= View::url($accion) ?>" novalidate data-form-validar
+      <?= $fotosCampo ? 'enctype="multipart/form-data"' : '' ?>>
     <input type="hidden" name="_csrf" value="<?= View::e($csrf) ?>">
     <?php foreach ($ocultos as $oculto => $valorOculto): ?>
         <input type="hidden" name="<?= View::e($oculto) ?>" value="<?= View::e((string) $valorOculto) ?>">
     <?php endforeach; ?>
 
     <?php require APP_PATH . '/views/partials/campos.php'; ?>
+
+    <?php if ($fotosCampo): ?>
+        <?php require APP_PATH . '/views/partials/campo_fotos.php'; ?>
+    <?php endif; ?>
 
     <div class="form-acciones">
         <button class="btn btn-primary" type="submit"><?= View::e($boton) ?></button>

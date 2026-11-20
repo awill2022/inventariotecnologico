@@ -4,7 +4,9 @@
  *
  * - Sin sesión: ficha técnica del equipo (datos, estado, ubicación, especificaciones, responsable y
  *   último mantenimiento). Nunca muestra serie, valor, proveedor ni historial.
- * - «Reportar una falla» pide iniciar sesión y solo lo puede enviar el docente que tiene el equipo a su cargo.
+ * - «Reportar una falla» solo lo envía el docente que tiene el equipo a su cargo. Lo identifica la sesión
+ *   o un dispositivo recordado (DispositivoQr), que solo sirve para reportar: no abre sesión.
+ *   Sin ninguno de los dos pide iniciar sesión con el usuario del responsable ya puesto: solo falta la clave.
  * - Los roles del panel ven además el enlace a la ficha completa.
  */
 final class QrController extends Controller
@@ -33,52 +35,95 @@ final class QrController extends Controller
             }
         }
 
+        $quien = self::quien();
         $this->view('qr/ver', [
-            'titulo'    => "{$e['codigo']} · {$e['nombre']}",
-            'e'         => $e,
-            'token'     => $token,
-            'specs'     => (new Especificacion())->deEquipo($id),
-            'ultimo'    => $ultimo,
-            'abierto'   => $abierto,
-            'acceso'    => self::acceso($e),
-            'verFicha'  => Auth::check() && in_array(Auth::rol(), EquipoController::VER, true),
-            'ok'        => Session::flash('reporte_ok'),
-            'aviso'     => Session::flash('qr_aviso'),
-            'noindex'   => true,
-            'estilos'   => ['qr.css'],
+            'titulo'      => "{$e['codigo']} · {$e['nombre']}",
+            'e'           => $e,
+            'token'       => $token,
+            'specs'       => (new Especificacion())->deEquipo($id),
+            'ultimo'      => $ultimo,
+            'abierto'     => $abierto,
+            'acceso'      => self::acceso($e, $quien),
+            'verFicha'    => Auth::check() && in_array(Auth::rol(), EquipoController::VER, true),
+            'dispositivo' => self::porDispositivo($quien) ? $quien['nombre'] : null,
+            'ok'          => Session::flash('reporte_ok'),
+            'aviso'       => Session::flash('qr_aviso'),
+            'csrf'        => Session::csrfToken(),
+            'noindex'     => true,
+            'estilos'     => ['qr.css'],
         ]);
     }
 
     /** GET /q/{token}/reportar — formulario de falla de este equipo (solo el docente a cargo). */
     public function reportar(string $token): void
     {
-        $e = $this->equipo($token);
+        $e     = $this->equipo($token);
+        $quien = $this->exigirResponsable($e, $token);
 
-        if (!Auth::check()) {
+        $this->view('qr/reportar', [
+            'titulo'      => "Reportar falla de {$e['codigo']}",
+            'e'           => $e,
+            'token'       => $token,
+            'reporte'     => DocenteController::datosFormulario(),
+            'dispositivo' => self::porDispositivo($quien) ? $quien['nombre'] : null,
+            'csrf'        => Session::csrfToken(),
+            'noindex'     => true,
+            'estilos'     => ['docente.css', 'archivos.css', 'qr.css'],
+            'scripts'     => ['fotos.js', 'reporte.js'],
+        ]);
+    }
+
+    /** POST /q/{token}/reportar — envía el reporte (sesión del docente a cargo o dispositivo recordado). */
+    public function enviar(string $token): void
+    {
+        $this->requireCsrf();
+        $e     = $this->equipo($token);
+        $quien = $this->exigirResponsable($e, $token);
+
+        // Fija el equipo del QR: el formulario no puede reportar otro
+        $_POST['equipo'] = (string) $e['id'];
+        (new DocenteController())->registrarReporte($quien, $token);
+    }
+
+    /** POST /q/{token}/olvidar — deja de recordar este dispositivo. */
+    public function olvidar(string $token): void
+    {
+        $this->requireCsrf();
+        $this->equipo($token);
+        DispositivoQr::olvidarEste();
+        Session::flash('qr_aviso', 'Este dispositivo ya no está recordado: para reportar se pedirá iniciar sesión.');
+        $this->redirect("/q/$token");
+    }
+
+    /**
+     * Quién reporta, si es el docente a cargo del equipo. Si no hay nadie identificado, pide iniciar sesión
+     * (con el usuario del responsable ya puesto); si es otra persona, vuelve a la ficha con un aviso.
+     */
+    private function exigirResponsable(array $e, string $token): array
+    {
+        $quien = self::quien();
+
+        if ($quien === null) {
+            $cuenta = $e['estado_inventario'] !== 'de_baja' && $e['responsable_id']
+                ? (new Persona())->cuentaDocente((int) $e['responsable_id'])
+                : null;
+            Session::set('login_sugerido', $cuenta);
             Auth::pedirLogin("Inicia sesión para reportar la falla de {$e['codigo']}.", "/q/$token/reportar");
         }
-        Auth::requireRole(['*']); // clave temporal → primero Mi perfil
+        if (!self::porDispositivo($quien)) {
+            Auth::requireRole(['*']); // clave temporal → primero Mi perfil
+        }
 
-        $acceso = self::acceso($e);
+        $acceso = self::acceso($e, $quien);
         if ($acceso !== 'a_cargo') {
             Session::flash('qr_aviso', match ($acceso) {
                 'baja'  => 'Este equipo fue dado de baja: ya no recibe reportes.',
-                'panel' => 'Los reportes de falla los envía el docente que tiene el equipo. Desde el panel puedes programar un diagnóstico.',
-                default => 'Este equipo está a cargo de otra persona: solo su responsable puede reportar fallas. Si notas un problema, avísale o comunícate con Soporte TI.',
+                'panel' => 'Las fallas las reporta el docente a cargo. Desde el panel puedes programar un diagnóstico.',
+                default => 'Este equipo está a cargo de otra persona: solo su responsable puede reportar fallas.',
             });
             $this->redirect("/q/$token");
         }
-
-        $this->view('qr/reportar', [
-            'titulo'   => "Reportar falla de {$e['codigo']}",
-            'e'        => $e,
-            'token'    => $token,
-            'reporte'  => DocenteController::datosFormulario(),
-            'csrf'     => Session::csrfToken(),
-            'noindex'  => true,
-            'estilos'  => ['docente.css', 'archivos.css', 'qr.css'],
-            'scripts'  => ['reporte.js'],
-        ]);
+        return $quien;
     }
 
     /** Equipo del token o 404 (también si el token no tiene el formato esperado). */
@@ -90,16 +135,26 @@ final class QrController extends Controller
         return (new Equipo())->porToken($token) ?? $this->notFound();
     }
 
+    /** Usuario de la sesión o, sin sesión, el docente del dispositivo recordado. */
+    private static function quien(): ?array
+    {
+        return Auth::user() ?? DispositivoQr::identidad();
+    }
+
+    private static function porDispositivo(?array $quien): bool
+    {
+        return $quien !== null && isset($quien['dispositivo_id']);
+    }
+
     /**
      * Qué puede hacer quien mira la página:
      * anonimo | a_cargo (docente responsable) | docente (otro docente) | panel (roles del panel) | baja (equipo de baja)
      */
-    private static function acceso(array $e): string
+    private static function acceso(array $e, ?array $u): string
     {
         if ($e['estado_inventario'] === 'de_baja') {
             return 'baja';
         }
-        $u = Auth::user();
         if (!$u) {
             return 'anonimo';
         }

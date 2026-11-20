@@ -2,7 +2,8 @@
  * equipos.js — Módulo de equipos:
  * 1. Alta: propone el código según la categoría elegida (mientras no se escriba a mano).
  * 2. Listado: selección de equipos para imprimir sus etiquetas.
- * Sin JavaScript todo sigue funcionando: el código se escribe a mano y el servidor valida.
+ * 3. Edición: botón «Usar AAAA» que copia al año del equipo el año sugerido por el procesador.
+ * Sin JavaScript todo sigue funcionando: el código y el año se escriben a mano y el servidor valida.
  */
 (function () {
   'use strict';
@@ -37,27 +38,49 @@
   }
 
   /* ---------- 2. Selección para imprimir etiquetas ---------- */
+  // Las filas que agrega «Cargar más» (cargar-mas.js) también cuentan: se consultan cada vez
   var barra = document.querySelector('[data-seleccion]');
   if (barra) {
-    var casillas = Array.prototype.slice.call(document.querySelectorAll('input[data-equipo]'));
     var todos = barra.querySelector('[data-seleccionar-todos]');
     var imprimir = barra.querySelector('[data-imprimir-seleccion]');
     var contador = barra.querySelector('[data-contador]');
 
+    function casillas() {
+      return Array.prototype.slice.call(document.querySelectorAll('input[data-equipo]'));
+    }
+
     function actualizar() {
-      var marcadas = casillas.filter(function (c) { return c.checked; }).length;
+      var lista = casillas();
+      var marcadas = lista.filter(function (c) { return c.checked; }).length;
       imprimir.disabled = marcadas === 0;
       contador.textContent = marcadas ? '(' + marcadas + ')' : '';
-      todos.checked = marcadas === casillas.length;
-      todos.indeterminate = marcadas > 0 && marcadas < casillas.length;
+      todos.checked = lista.length > 0 && marcadas === lista.length;
+      todos.indeterminate = marcadas > 0 && marcadas < lista.length;
     }
 
     barra.querySelectorAll('[data-solo-js]').forEach(function (el) { el.hidden = false; });
-    casillas.forEach(function (c) { c.addEventListener('change', actualizar); });
+    document.addEventListener('change', function (e) {
+      if (e.target.matches && e.target.matches('input[data-equipo]')) actualizar();
+    });
     todos.addEventListener('change', function () {
-      casillas.forEach(function (c) { c.checked = todos.checked; });
+      casillas().forEach(function (c) { c.checked = todos.checked; });
       actualizar();
     });
+    document.addEventListener('cargar-mas:listo', actualizar);
     actualizar();
   }
+
+  /* ---------- 3. Año sugerido por el procesador ---------- */
+  document.querySelectorAll('[data-anio-sugerido]').forEach(function (boton) {
+    var campo = document.getElementById(boton.getAttribute('aria-controls'));
+    if (!campo) return;
+    boton.hidden = false;
+    boton.addEventListener('click', function () {
+      campo.value = boton.dataset.anioSugerido;
+      if (campo.getAttribute('aria-invalid') === 'true') {
+        window.marcarError(campo, campo.id + '-error', '');
+      }
+      campo.focus();
+    });
+  });
 })();

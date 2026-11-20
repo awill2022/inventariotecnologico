@@ -8,12 +8,12 @@
  * @var array  $fotos            [mantenimiento_id => archivos] fotos que adjuntó el docente al reportar
  * @var ?array $enCurso          otro mantenimiento en proceso del mismo equipo
  * @var array  $repuestos        líneas de repuestos usados
- * @var float  $totalRepuestos
  * @var array  $componentes      instalados o retirados durante este trabajo
  * @var array  $instalados       componentes instalados del equipo (solo en proceso)
  * @var bool   $puedeOperar, $puedeAsignar, $puedeComponentes
  * @var array  $tecnicos         [persona_id => nombre] (solo administrador)
  * @var array  $camposRepuesto, $repuestoValores, $repuestoErrores
+ * @var array  $volver           url y texto del botón «Volver» (Navegacion::ficha)
  * @var string $csrf
  */
 $id         = (int) $m['id'];
@@ -29,7 +29,6 @@ $esAdmin    = Auth::rol() === 'administrador';
 $esMio      = $m['tecnico_id'] !== null && (int) $m['tecnico_id'] === (int) Auth::user()['persona_id'];
 [$estadoTexto, $estadoClase] = Mantenimiento::ESTADOS[$estado];
 [$opTexto, $opClase]         = Formato::ESTADOS[$m['estado_operativo']];
-$costoTotal = (float) $m['costo_mano_obra'] + $totalRepuestos;
 
 $dato = function (string $rotulo, ?string $valor): void {
     ?>
@@ -69,9 +68,9 @@ $galeria = function (array $lista, string $clase = ''): void {
 };
 $fotosPropias = $fotos[$id] ?? [];
 ?>
-<a class="volver" href="<?= View::url('/mantenimientos') ?>">
+<a class="volver" href="<?= View::url($volver['url']) ?>">
     <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
-    Volver a mantenimientos
+    <?= View::e($volver['texto']) ?>
 </a>
 
 <header class="ficha-head">
@@ -79,7 +78,7 @@ $fotosPropias = $fotos[$id] ?? [];
         <p class="ficha-codigo"><?= View::e($numero) ?></p>
         <h1 class="section-title"><?= $esReporte && $programado ? 'Reporte de falla' : 'Mantenimiento ' . View::e(Formato::TIPOS_MANTENIMIENTO[$m['tipo']]) ?></h1>
         <p class="section-note">
-            <a href="<?= View::url("/equipos/$equipoId") ?>"><?= View::e($m['codigo']) ?></a> · <?= View::e($m['equipo']) ?>
+            <a href="<?= View::url(Navegacion::desde("/equipos/$equipoId")) ?>"><?= View::e($m['codigo']) ?></a> ·<?= View::e($m['equipo']) ?>
         </p>
         <p class="sellos">
             <span class="sello sello--<?= $estadoClase ?>"><?= $estadoTexto ?></span>
@@ -92,22 +91,13 @@ $fotosPropias = $fotos[$id] ?? [];
     <?php if ($abierto && $puedeOperar && !$deBaja): ?>
         <div class="ficha-acciones" id="acciones">
             <?php if ($programado && !$enCurso): ?>
-                <form class="form-iniciar" method="POST" action="<?= View::url("/mantenimientos/$id/iniciar") ?>">
+                <?php // Técnico y administrador lo toman para sí; si ya es suyo, solo lo inician ?>
+                <form method="POST" action="<?= View::url("/mantenimientos/$id/iniciar") ?>">
                     <input type="hidden" name="_csrf" value="<?= View::e($csrf) ?>">
-                    <?php if ($esAdmin): ?>
-                        <div class="field">
-                            <label for="iniciar-tecnico">Técnico que lo atiende</label>
-                            <select id="iniciar-tecnico" name="tecnico_id" required>
-                                <option value="">Elige un técnico</option>
-                                <?php foreach ($tecnicos as $valor => $nombre): ?>
-                                    <option value="<?= (int) $valor ?>" <?= (int) $valor === (int) $m['tecnico_id'] ? 'selected' : '' ?>><?= View::e($nombre) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                    <?php endif; ?>
+                    <input type="hidden" name="tomar" value="1">
                     <button class="btn btn-primary" type="submit">
                         <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
-                        <?= $esAdmin || $esMio ? 'Iniciar trabajo' : 'Tomar e iniciar' ?>
+                        <?= $esMio ? 'Iniciar trabajo' : 'Tomar e iniciar' ?>
                     </button>
                 </form>
             <?php elseif ($enProceso): ?>
@@ -142,21 +132,21 @@ $fotosPropias = $fotos[$id] ?? [];
 <?php if ($abierto && $deBaja): ?>
     <div class="notice notice--error" role="note">
         <svg class="icon" aria-hidden="true"><use href="#i-archive"/></svg>
-        <p><?= View::e($m['codigo']) ?> está dado de baja: este trabajo ya no se puede iniciar ni continuar. Cancélalo con su motivo.</p>
+        <p><?= View::e($m['codigo']) ?> está dado de baja: cancela este trabajo con su motivo.</p>
     </div>
 <?php elseif ($programado && $enCurso): ?>
     <div class="notice notice--warn" role="note">
         <svg class="icon" aria-hidden="true"><use href="#i-wrench"/></svg>
         <p>
             <?= View::e($m['codigo']) ?> ya tiene un trabajo en proceso:
-            <a href="<?= View::url("/mantenimientos/{$enCurso['id']}") ?>"><?= Mantenimiento::numero((int) $enCurso['id']) ?></a>.
-            <?= $esReporte ? 'Este reporte se cerrará cuando ese trabajo se finalice.' : 'Este trabajo se podrá iniciar cuando aquel termine.' ?>
+            <a href="<?= View::url(Navegacion::desde("/mantenimientos/{$enCurso['id']}")) ?>"><?= Mantenimiento::numero((int) $enCurso['id']) ?></a>.
+            <?= $esReporte ? 'Este reporte se cerrará al finalizar aquel.' : 'Este se podrá iniciar cuando aquel termine.' ?>
         </p>
     </div>
 <?php elseif ($abierto && !$puedeOperar && Auth::rol() === 'tecnico'): ?>
     <div class="notice notice--warn" role="note">
         <svg class="icon" aria-hidden="true"><use href="#i-user-check"/></svg>
-        <p>Este trabajo está asignado a <?= View::e($m['tecnico']) ?>. Solo esa persona o el administrador pueden cambiarlo.</p>
+        <p>Asignado a <?= View::e($m['tecnico']) ?>: solo esa persona o el administrador pueden cambiarlo.</p>
     </div>
 <?php endif; ?>
 
@@ -177,6 +167,12 @@ $fotosPropias = $fotos[$id] ?? [];
             </div>
         </dl>
         <?php if ($puedeAsignar && $tecnicos): ?>
+            <?php
+            // El administrador también puede iniciarlo a nombre de otro técnico (mismo selector, otro botón);
+            // para tomarlo él mismo está «Tomar e iniciar» en la cabecera.
+            $puedeIniciarOtro = $esAdmin && $programado && !$enCurso && !$deBaja && $puedeOperar
+                && array_diff_key($tecnicos, [(int) Auth::user()['persona_id'] => true]);
+            ?>
             <form class="form-asignar" method="POST" action="<?= View::url("/mantenimientos/$id/asignar") ?>">
                 <input type="hidden" name="_csrf" value="<?= View::e($csrf) ?>">
                 <div class="field">
@@ -188,7 +184,15 @@ $fotosPropias = $fotos[$id] ?? [];
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <button class="btn btn-outline" type="submit">Asignar</button>
+                <div class="form-asignar-botones">
+                    <button class="btn btn-outline" type="submit">Asignar</button>
+                    <?php if ($puedeIniciarOtro): ?>
+                        <button class="btn btn-outline" type="submit" formaction="<?= View::url("/mantenimientos/$id/iniciar") ?>">
+                            <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+                            Asignar e iniciar
+                        </button>
+                    <?php endif; ?>
+                </div>
             </form>
         <?php endif; ?>
     </section>
@@ -196,7 +200,7 @@ $fotosPropias = $fotos[$id] ?? [];
     <section class="panel ficha-seccion" aria-labelledby="t-equipo">
         <div class="seccion-head">
             <h2 class="sub-title" id="t-equipo">Equipo</h2>
-            <a class="btn-link" href="<?= View::url("/equipos/$equipoId") ?>">Ver ficha<span class="sr-only"> de <?= View::e($m['codigo']) ?></span></a>
+            <a class="btn-link" href="<?= View::url(Navegacion::desde("/equipos/$equipoId")) ?>">Ver ficha<span class="sr-only"> de <?= View::e($m['codigo']) ?></span></a>
         </div>
         <dl class="datos">
             <?php
@@ -242,13 +246,11 @@ $fotosPropias = $fotos[$id] ?? [];
                 <h3 class="informe-titulo">
                     <?= Formato::plural(count($reportes), 'otro reporte pendiente', 'otros reportes pendientes') ?> de este equipo
                 </h3>
-                <p class="section-note">
-                    <?= $enProceso ? 'Se cerrarán al finalizar este trabajo.' : 'Se cerrarán cuando este trabajo se inicie y se finalice.' ?>
-                </p>
+                <p class="section-note">Se cerrarán al finalizar este trabajo.</p>
                 <ul class="reportes">
                     <?php foreach ($reportes as $r): ?>
                         <li>
-                            <a href="<?= View::url("/mantenimientos/{$r['id']}") ?>"><?= Mantenimiento::numero((int) $r['id']) ?></a>
+                            <a href="<?= View::url(Navegacion::desde("/mantenimientos/{$r['id']}")) ?>"><?= Mantenimiento::numero((int) $r['id']) ?></a>
                             <span class="dato-sub">
                                 <?= View::e(Formato::relativa($r['creado_en'])) ?><?= $r['registrado'] ? ' · ' . View::e($r['registrado']) : '' ?>
                             </span>
@@ -289,7 +291,7 @@ $fotosPropias = $fotos[$id] ?? [];
     <?php endif; ?>
 
     <section class="panel ficha-seccion ficha-ancha" id="repuestos" aria-labelledby="t-repuestos">
-        <h2 class="sub-title" id="t-repuestos">Repuestos y costos</h2>
+        <h2 class="sub-title" id="t-repuestos">Repuestos usados</h2>
 
         <?php if ($repuestos): ?>
             <div class="tabla-caja tabla-caja--plana">
@@ -299,8 +301,6 @@ $fotosPropias = $fotos[$id] ?? [];
                         <tr>
                             <th scope="col">Repuesto</th>
                             <th scope="col" class="num">Cantidad</th>
-                            <th scope="col" class="num">Costo unitario</th>
-                            <th scope="col" class="num">Subtotal</th>
                             <?php if ($enProceso && $puedeOperar): ?><th scope="col" class="acciones-col"><span class="sr-only">Acciones</span></th><?php endif; ?>
                         </tr>
                     </thead>
@@ -312,8 +312,6 @@ $fotosPropias = $fotos[$id] ?? [];
                                     <?php if ($r['detalle']): ?><span class="sub"><?= View::e($r['detalle']) ?></span><?php endif; ?>
                                 </th>
                                 <td data-label="Cantidad" class="num"><?= View::e(Formato::conUnidad($r['cantidad'], $r['unidad'])) ?></td>
-                                <td data-label="Costo unitario" class="num"><?= View::e(Formato::dinero($r['costo_unitario'])) ?></td>
-                                <td data-label="Subtotal" class="num"><?= View::e(Formato::dinero((string) $r['subtotal'])) ?></td>
                                 <?php if ($enProceso && $puedeOperar): ?>
                                     <td class="acciones">
                                         <form method="POST" action="<?= View::url("/mantenimientos/$id/repuestos/{$r['id']}/quitar") ?>"
@@ -333,29 +331,22 @@ $fotosPropias = $fotos[$id] ?? [];
                 </table>
             </div>
         <?php elseif ($programado): ?>
-            <p class="section-note">Los repuestos se registran cuando el trabajo esté en proceso.</p>
+            <p class="section-note">Se registran con el trabajo en proceso.</p>
         <?php elseif ($enProceso): ?>
-            <p class="section-note">Todavía no hay repuestos registrados en este trabajo.</p>
+            <p class="section-note">Sin repuestos todavía.</p>
         <?php else: ?>
-            <p class="section-note">No se usaron repuestos en este trabajo.</p>
+            <p class="section-note">No se usaron repuestos.</p>
         <?php endif; ?>
-
-        <dl class="totales">
-            <div><dt>Repuestos</dt><dd><?= View::e(Formato::dinero((string) $totalRepuestos)) ?></dd></div>
-            <div><dt>Mano de obra</dt><dd><?= $estado === 'finalizado' ? View::e(Formato::dinero($m['costo_mano_obra'])) : '<span class="sin-dato" aria-label="Se registra al finalizar">—</span>' ?></dd></div>
-            <div class="totales-total"><dt>Costo total</dt><dd><?= View::e(Formato::dinero((string) $costoTotal)) ?></dd></div>
-        </dl>
 
         <?php if ($enProceso && $puedeOperar && !$deBaja): ?>
             <?php if (!$camposRepuesto[0]['opciones']): ?>
                 <p class="section-note">
-                    No hay repuestos activos en el catálogo.
-                    <a href="<?= View::url('/repuestos/nueva') ?>">Registra uno</a> para poder usarlo aquí.
+                    No hay repuestos activos. <a href="<?= View::url('/repuestos/nueva') ?>">Registrar repuesto</a>
                 </p>
             <?php else: ?>
                 <form class="form-repuesto" method="POST" action="<?= View::url("/mantenimientos/$id/repuestos") ?>" novalidate data-form-validar>
                     <h3 class="informe-titulo">Agregar un repuesto</h3>
-                    <p class="section-note">Se descuenta del stock en el momento. Si lo quitas antes de finalizar, vuelve al stock.</p>
+                    <p class="section-note">Se descuenta del stock al agregarlo; si lo quitas, vuelve.</p>
                     <?php if ($repuestoErrores): ?>
                         <div class="notice notice--error" role="alert">
                             <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
@@ -414,8 +405,8 @@ $fotosPropias = $fotos[$id] ?? [];
             </ul>
         <?php else: ?>
             <p class="section-note">
-                <?= $enProceso ? 'Si cambias una pieza del equipo, regístrala aquí: queda enlazada a este trabajo.'
-                               : 'No se instalaron ni retiraron componentes en este trabajo.' ?>
+                <?= $enProceso ? 'Las piezas que cambies quedan enlazadas a este trabajo.'
+                               : 'Sin componentes instalados ni retirados.' ?>
             </p>
         <?php endif; ?>
 

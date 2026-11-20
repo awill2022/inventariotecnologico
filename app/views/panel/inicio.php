@@ -60,8 +60,8 @@ $accesos = function (array $items): void {
     <h2 class="sub-title" id="titulo-catalogos">Catálogos</h2>
     <p class="section-note">
         <?= $puedeEditar
-            ? 'Son la base del inventario: regístralos antes de cargar personas y equipos.'
-            : 'Puedes consultarlos; el administrador es quien los mantiene.' ?>
+            ? 'Regístralos antes de cargar personas y equipos.'
+            : 'Solo lectura; los mantiene el administrador.' ?>
     </p>
 
     <?php $accesos($catalogos); ?>

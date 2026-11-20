@@ -1,11 +1,12 @@
 <?php
 /**
  * Tabla `categorias`: clases de equipo (computadores, impresoras, ...).
+ * vida_util_anios fija los niveles de antigüedad de sus equipos (ver Antiguedad).
  */
 final class Categoria extends Catalogo
 {
     protected string $tabla     = 'categorias';
-    protected array  $columnas  = ['nombre', 'prefijo', 'descripcion'];
+    protected array  $columnas  = ['nombre', 'prefijo', 'vida_util_anios', 'descripcion'];
     protected array  $buscables = ['t.nombre', 't.prefijo', 't.descripcion'];
 
     protected function seleccion(): string

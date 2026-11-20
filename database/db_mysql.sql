@@ -46,7 +46,7 @@ CREATE TABLE categorias (
 
 CREATE TABLE equipos (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
- codigo VARCHAR(60) NOT NULL UNIQUE, codigo_patrimonial VARCHAR(80) UNIQUE,
+ codigo VARCHAR(60) NOT NULL UNIQUE,
  qr_token CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE COMMENT 'Token aleatorio permanente para la URL del QR',
  categoria_id BIGINT UNSIGNED NOT NULL, area_propietaria_id BIGINT UNSIGNED NULL, ubicacion_actual_id BIGINT UNSIGNED NULL,
  nombre VARCHAR(150) NOT NULL, marca VARCHAR(100), modelo VARCHAR(120), numero_serie VARCHAR(120) UNIQUE,
@@ -124,7 +124,6 @@ CREATE TABLE mantenimientos (
  fecha_programada DATE NULL, fecha_inicio DATETIME NULL, fecha_fin DATETIME NULL,
  problema_reportado TEXT, diagnostico TEXT, trabajo_realizado TEXT,
  resultado TEXT, recomendaciones TEXT,
- costo_mano_obra DECIMAL(12,2) NOT NULL DEFAULT 0,
  proximo_mantenimiento DATE NULL,
  estado ENUM('programado','en_proceso','finalizado','cancelado') NOT NULL DEFAULT 'programado',
  registrado_por BIGINT UNSIGNED NULL, creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -133,8 +132,7 @@ CREATE TABLE mantenimientos (
  CONSTRAINT fk_mant_usuario FOREIGN KEY(registrado_por) REFERENCES usuarios(id),
  INDEX idx_mant_equipo_fecha(equipo_id,fecha_inicio),
  INDEX idx_mant_programacion(estado,fecha_programada),
- CONSTRAINT ck_mant_fechas CHECK (fecha_fin IS NULL OR fecha_inicio IS NULL OR fecha_fin >= fecha_inicio),
- CONSTRAINT ck_mant_costo CHECK (costo_mano_obra >= 0)
+ CONSTRAINT ck_mant_fechas CHECK (fecha_fin IS NULL OR fecha_inicio IS NULL OR fecha_fin >= fecha_inicio)
 ) ENGINE=InnoDB;
 
 ALTER TABLE componentes
@@ -150,12 +148,11 @@ CREATE TABLE repuestos (
 CREATE TABLE mantenimiento_repuestos (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
  mantenimiento_id BIGINT UNSIGNED NOT NULL, repuesto_id BIGINT UNSIGNED NOT NULL,
- cantidad DECIMAL(10,2) NOT NULL DEFAULT 1, costo_unitario DECIMAL(12,2) NOT NULL DEFAULT 0,
+ cantidad DECIMAL(10,2) NOT NULL DEFAULT 1,
  detalle VARCHAR(255),
  CONSTRAINT fk_mr_mantenimiento FOREIGN KEY(mantenimiento_id) REFERENCES mantenimientos(id),
  CONSTRAINT fk_mr_repuesto FOREIGN KEY(repuesto_id) REFERENCES repuestos(id),
- CONSTRAINT ck_mr_cant CHECK(cantidad > 0),
- CONSTRAINT ck_mr_costo CHECK(costo_unitario >= 0)
+ CONSTRAINT ck_mr_cant CHECK(cantidad > 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE archivos (
