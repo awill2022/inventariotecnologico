@@ -86,7 +86,7 @@
 
   document.querySelectorAll('form[data-form-validar]').forEach(function (form) {
     var campos = form.querySelectorAll(
-      'input[type="text"]:not([hidden]), input[type="password"], select, textarea'
+      'input[type="text"]:not([hidden]), input[type="password"], input[type="date"], input[type="datetime-local"], select, textarea'
     );
 
     campos.forEach(function (campo) {
@@ -100,6 +100,7 @@
     });
 
     form.addEventListener('submit', function (e) {
+      if (e.defaultPrevented) return; // otro script lo frenó (p. ej. fotos.js mientras prepara las fotos)
       var primero = null;
       campos.forEach(function (campo) {
         if (!validar(campo) && !primero) primero = campo;

@@ -8,6 +8,8 @@
  * @var ?string $volver   ruta de regreso (solo docente)
  * @var array   $campos   campos del cambio de clave
  * @var array   $errores
+ * @var ?array  $dispositivos  dispositivos recordados para reportar por QR (solo docente; null = no aplica)
+ * @var int     $dias
  * @var string  $csrf
  */
 $valores = [];
@@ -37,7 +39,7 @@ $datos   = [
             <h1 class="section-title"><?= $forzado ? 'Crea tu clave personal' : 'Mi perfil' ?></h1>
             <p class="section-note">
                 <?= $forzado
-                    ? 'Entraste con una clave temporal. Por seguridad, cámbiala por una que solo tú conozcas antes de continuar.'
+                    ? 'Entraste con una clave temporal: cámbiala para continuar.'
                     : 'Tus datos en el sistema y el cambio de tu clave.' ?>
             </p>
         </div>
@@ -77,7 +79,7 @@ $datos   = [
                         </div>
                     <?php endforeach; ?>
                 </dl>
-                <p class="field-help">Si algún dato está mal, pide a la Unidad de Inventario que corrija tu ficha.</p>
+                <p class="field-help">Para corregir un dato, contacta a la Unidad de Inventario.</p>
             </section>
         <?php endif; ?>
 
@@ -106,5 +108,41 @@ $datos   = [
                 </form>
             <?php endif; ?>
         </section>
+
+        <?php if ($dispositivos !== null): ?>
+            <section class="panel perfil-dispositivos" aria-labelledby="titulo-dispositivos">
+                <h2 class="sub-title" id="titulo-dispositivos">
+                    <svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg>
+                    Dispositivos para reportar por QR
+                </h2>
+                <p class="field-help">
+                    Reportan fallas de tus equipos sin iniciar sesión durante <?= (int) $dias ?> días.
+                    Se olvidan al cambiar tu clave.
+                </p>
+
+                <?php if ($dispositivos): ?>
+                    <ul class="dispositivos">
+                        <?php foreach ($dispositivos as $d): ?>
+                            <li>
+                                <strong><?= View::e($d['descripcion'] ?? 'Dispositivo sin identificar') ?></strong>
+                                <span>
+                                    Recordado el <?= View::e(Formato::fecha($d['creado_en'])) ?>
+                                    · último uso: <?= View::e($d['ultimo_uso'] ? lcfirst(Formato::relativa($d['ultimo_uso'])) : 'ninguno') ?>
+                                    · vence el <?= View::e(Formato::fecha($d['expira_en'])) ?>
+                                </span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <form method="POST" action="<?= View::url('/perfil/dispositivos/olvidar') ?>">
+                        <input type="hidden" name="_csrf" value="<?= View::e($csrf) ?>">
+                        <button class="btn btn-outline" type="submit">
+                            Olvidar <?= count($dispositivos) === 1 ? 'el dispositivo' : 'los ' . count($dispositivos) . ' dispositivos' ?>
+                        </button>
+                    </form>
+                <?php else: ?>
+                    <p class="sin-dato">Ninguno. Se recuerda al iniciar sesión desde un QR con «Recordar este dispositivo».</p>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
     </div>
 </div>

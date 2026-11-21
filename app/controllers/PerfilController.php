@@ -27,6 +27,9 @@ final class PerfilController extends Controller
             'suelto'  => $docente, // layout main: la página pone su propio contenedor
             'volver'  => $docente && !$forzado ? Auth::home() : null,
             'campos'  => self::campos($forzado),
+            // Dispositivos recordados para reportar por QR (solo docentes)
+            'dispositivos' => $docente && !$forzado ? (new DispositivoReporte())->deUsuario($perfil['id']) : null,
+            'dias'    => DispositivoQr::dias(),
             'errores' => Session::flash('form_errores') ?? [],
             'csrf'    => Session::csrfToken(),
             'estilos' => ['perfil.css'],
@@ -76,10 +79,37 @@ final class PerfilController extends Controller
         Auth::claveCambiada();
 
         if ($eraTemporal) {
-            Session::flash('ok', 'Listo, tu clave quedó guardada. Ya puedes usar el sistema.');
+            Session::flash('ok', 'Clave guardada.');
             $this->redirect(Auth::home() ?? '/');
         }
-        Session::flash('ok', 'Tu clave se cambió correctamente.');
+        Session::flash('ok', 'Clave actualizada.');
+        $this->redirect('/perfil');
+    }
+
+    /** POST /perfil/dispositivos/olvidar — olvida todos los dispositivos recordados del docente. */
+    public function olvidarDispositivos(): void
+    {
+        $this->requireCsrf();
+        $id = Auth::user()['id'];
+
+        try {
+            $n = (new DispositivoReporte())->olvidarDeUsuario($id);
+            if ($n > 0) {
+                (new Auditoria())->registrar($id, 'usuarios', $id, 'editar', [
+                    'nota' => 'Olvidó sus dispositivos para reportar por QR', 'dispositivos' => $n,
+                ]);
+            }
+        } catch (PDOException $e) {
+            error_log('[perfil.dispositivos] ' . $e->getMessage());
+            Session::flash('error', 'No pudimos olvidar los dispositivos. Inténtalo de nuevo en unos minutos.');
+            $this->redirect('/perfil');
+        }
+
+        Session::flash('ok', match (true) {
+            $n === 0 => 'No tenías dispositivos recordados.',
+            $n === 1 => 'Se olvidó 1 dispositivo: para reportar por QR se pedirá iniciar sesión.',
+            default  => "Se olvidaron $n dispositivos: para reportar por QR se pedirá iniciar sesión.",
+        });
         $this->redirect('/perfil');
     }
 
@@ -88,8 +118,7 @@ final class PerfilController extends Controller
     {
         return [
             ['nombre' => 'clave_actual', 'etiqueta' => $temporal ? 'Clave temporal' : 'Clave actual',
-             'tipo' => 'password', 'requerido' => true, 'autocomplete' => 'current-password', 'max' => 255,
-             'ayuda' => $temporal ? 'La que te entregó el administrador para entrar.' : null],
+             'tipo' => 'password', 'requerido' => true, 'autocomplete' => 'current-password', 'max' => 255],
             ...UsuarioController::camposClave('Clave nueva', false),
         ];
     }

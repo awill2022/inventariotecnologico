@@ -103,6 +103,7 @@ final class Usuario extends Catalogo
     /**
      * Cambia la clave. Con $temporal = true (restablecida por el administrador)
      * el usuario deberá cambiarla en su próximo inicio de sesión.
+     * Los dispositivos recordados para reportar por QR dejan de servir.
      */
     public function cambiarClave(int $id, string $clave, bool $temporal): void
     {
@@ -110,6 +111,16 @@ final class Usuario extends Catalogo
             'UPDATE usuarios SET clave_hash = :hash, debe_cambiar_clave = :temporal WHERE id = :id',
             [':hash' => Clave::hash($clave), ':temporal' => (int) $temporal, ':id' => $id]
         );
+        (new DispositivoReporte())->olvidarDeUsuario($id);
+    }
+
+    /** Al desactivar la cuenta también olvida sus dispositivos recordados. */
+    public function cambiarEstado(int $id, bool $activo): void
+    {
+        parent::cambiarEstado($id, $activo);
+        if (!$activo) {
+            (new DispositivoReporte())->olvidarDeUsuario($id);
+        }
     }
 
     public function registrarAcceso(int $id): void

@@ -21,7 +21,7 @@
   text-decoration: none;
   justify-self: start;
 }
-.perfil--suelto .volver:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .perfil--suelto .volver:hover { text-decoration: underline; } }
 
 /* ---------- Tarjetas ---------- */
 .perfil-grid { display: grid; gap: var(--s-4); align-items: start; }
@@ -52,6 +52,15 @@
 /* ---------- Cambiar clave ---------- */
 .perfil-form { margin-top: var(--s-5); max-width: none; }
 
+/* ---------- Dispositivos para reportar por QR (docente) ---------- */
+.perfil-dispositivos { display: grid; gap: var(--s-4); }
+.perfil-dispositivos .sin-dato { color: var(--ink-2); }
+.dispositivos { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
+.dispositivos li { display: grid; gap: 2px; padding-block: var(--s-3); border-bottom: 1px solid var(--line-2); }
+.dispositivos span { color: var(--ink-2); font-size: 0.875rem; }
+.perfil-dispositivos form { justify-self: start; }
+
 @media (min-width: 880px) {
   .perfil-grid:not(.perfil-grid--solo) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .perfil-dispositivos { grid-column: 1 / -1; }
 }

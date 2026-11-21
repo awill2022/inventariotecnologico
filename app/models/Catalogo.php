@@ -66,7 +66,7 @@ abstract class Catalogo extends Model
             $params
         );
 
-        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas];
+        return ['filas' => $filas, 'total' => $total, 'pagina' => $pagina, 'paginas' => $paginas, 'por_pagina' => $porPagina];
     }
 
     public function porId(int $id): ?array

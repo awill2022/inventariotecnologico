@@ -12,8 +12,6 @@
  * @var string $csrf
  */
 $total   = count($etiquetas);
-$errores = $reporte['errores'];
-$old     = $reporte['old'] + ['equipo' => '', 'problema' => '', 'uso' => 'con_fallas'];
 $e       = [View::class, 'e'];
 ?>
 
@@ -43,19 +41,19 @@ $e       = [View::class, 'e'];
                 <div class="lookup-field">
                     <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
                     <input id="buscar" name="q" type="search" maxlength="80"
-                           placeholder="Código, patrimonial o serie" aria-describedby="buscar-ayuda">
+                           placeholder="Código, serie o modelo" aria-describedby="buscar-ayuda">
                 </div>
                 <button class="btn btn-gold" type="submit">Buscar</button>
-                <button class="btn btn-ghost-light" type="button" id="btn-qr" aria-label="Escanear código QR">
+                <button class="btn btn-ghost-light" type="button" id="btn-qr" aria-label="Escanear código QR" aria-haspopup="dialog">
                     <svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg>
                     <span aria-hidden="true">QR</span>
                 </button>
             </div>
             <p class="lookup-help" id="buscar-ayuda">
                 <?php if ($total): ?>
-                    Ejemplo: <?= $e($etiquetas[0]['codigo']) ?>. El QR está en la etiqueta del equipo.
+                    Ejemplo: <?= $e($etiquetas[0]['codigo']) ?>.
                 <?php else: ?>
-                    El código y el QR están en la etiqueta del equipo.
+                    El código y el QR están en la etiqueta.
                 <?php endif; ?>
             </p>
             <p class="lookup-status" id="qr-aviso" role="status" hidden></p>
@@ -72,7 +70,7 @@ $avisos = trim(ob_get_clean());
     <div class="wrap avisos-pagina"><?= $avisos ?></div>
 <?php endif; ?>
 
-<!-- ============ MIS EQUIPOS (etiquetas patrimoniales) ============ -->
+<!-- ============ MIS EQUIPOS (etiquetas de los equipos) ============ -->
 <section class="section section--tags" id="mis-equipos" aria-labelledby="t-equipos">
     <div class="wrap">
         <div class="section-head section-head--row">
@@ -95,7 +93,7 @@ $avisos = trim(ob_get_clean());
                 <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
                 <div>
                     <p class="empty-title">Todavía no tienes equipos a tu cargo.</p>
-                    <p>Cuando la Unidad de Inventario te entregue un equipo, aparecerá aquí con su etiqueta, estado y ubicación.</p>
+                    <p>Aquí aparecerán los equipos que te entreguen.</p>
                 </div>
             </div>
         <?php else: ?>
@@ -107,9 +105,6 @@ $avisos = trim(ob_get_clean());
                         <div class="tag-main">
                             <div class="tag-id">
                                 <p class="tag-code"><?= $e($t['codigo']) ?></p>
-                                <?php if ($t['patrimonial']): ?>
-                                    <p class="tag-patr">Patrimonial <?= $e($t['patrimonial']) ?></p>
-                                <?php endif; ?>
                             </div>
                             <div class="tag-qr" data-qr="<?= $e($t['qr_url']) ?>" role="img"
                                  aria-label="Código QR del equipo <?= $e($t['codigo']) ?>"></div>
@@ -156,7 +151,7 @@ $avisos = trim(ob_get_clean());
                 <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
                 <div>
                     <p class="empty-title" id="sin-resultados-titulo">Ningún equipo a tu cargo coincide con la búsqueda.</p>
-                    <p>Revisa el código en la etiqueta o busca por número de serie. Si el equipo no es tuyo, consulta a la Unidad de Inventario.</p>
+                    <p>Busca por código de la etiqueta o número de serie.</p>
                     <button class="btn btn-outline" type="button" id="limpiar">Mostrar todos mis equipos</button>
                 </div>
             </div>
@@ -167,10 +162,9 @@ $avisos = trim(ob_get_clean());
                     <div class="tag-band"><span>ISTSGA</span><span>Propiedad del instituto</span></div>
                     <div class="qr-dialog-body">
                         <h2 class="qr-dialog-code" id="qr-dialog-codigo"></h2>
-                        <p class="tag-patr" id="qr-dialog-patr"></p>
                         <div class="qr-dialog-qr" id="qr-dialog-qr"></div>
                         <p class="qr-dialog-name" id="qr-dialog-nombre"></p>
-                        <p class="qr-dialog-help">Es el mismo código impreso en la etiqueta del equipo.</p>
+                        <p class="qr-dialog-help">Mismo código de la etiqueta.</p>
                         <button class="btn btn-primary btn-block" type="button" data-cerrar-qr>Cerrar</button>
                     </div>
                 </div>
@@ -179,11 +173,29 @@ $avisos = trim(ob_get_clean());
     </div>
 </section>
 
+<!-- Lector de QR (lector-qr.js): abre la cámara, lee la etiqueta y lleva a su página /q/{token} -->
+<dialog class="qr-dialog lector" id="lector-qr" aria-labelledby="lector-titulo" data-base-qr="<?= $e(View::url('/q/')) ?>">
+    <div class="lector-body">
+        <h2 class="lector-titulo" id="lector-titulo">Escanear la etiqueta</h2>
+        <div class="lector-video" data-lector-camara hidden>
+            <video playsinline muted aria-label="Vista de la cámara"></video>
+            <span class="lector-marco" aria-hidden="true"></span>
+        </div>
+        <p class="lector-estado" id="lector-estado" role="status">Apunta la cámara al código QR de la etiqueta.</p>
+        <label class="btn btn-outline btn-block fotos-boton" data-lector-foto hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>
+            Tomar foto del código
+            <input type="file" accept="image/*" capture="environment" data-lector-archivo>
+        </label>
+        <button class="btn btn-primary btn-block" type="button" data-cerrar-lector>Cancelar</button>
+    </div>
+</dialog>
+
 <!-- ============ REPORTAR FALLA + HISTORIAL ============ -->
 <div class="wrap split">
     <section class="panel" id="reportar" aria-labelledby="t-reportar" tabindex="-1">
         <h2 id="t-reportar" class="section-title">Reportar una falla</h2>
-        <p class="section-note">Tu reporte crea una solicitud de diagnóstico para el equipo técnico.</p>
+        <p class="section-note">Se envía a Soporte TI como solicitud de diagnóstico.</p>
 
         <?php if ($reporte['ok']): ?>
             <div class="notice notice--ok" id="reporte-ok" role="status">
@@ -199,55 +211,9 @@ $avisos = trim(ob_get_clean());
         <?php endif; ?>
 
         <?php if (!$total): ?>
-            <p class="report-empty">Podrás reportar fallas cuando tengas equipos a tu cargo.</p>
+            <p class="report-empty">No tienes equipos a tu cargo.</p>
         <?php else: ?>
-            <form class="report" id="form-reporte" method="POST" action="<?= View::url('/docente/reportar') ?>" novalidate>
-                <input type="hidden" name="_csrf" value="<?= $e($csrf) ?>">
-
-                <div class="field">
-                    <label for="r-equipo">Equipo</label>
-                    <select id="r-equipo" name="equipo" required aria-describedby="e-equipo"
-                            <?= isset($errores['equipo']) ? 'aria-invalid="true"' : '' ?>>
-                        <option value="">Selecciona un equipo…</option>
-                        <?php foreach ($etiquetas as $t): ?>
-                            <option value="<?= (int) $t['id'] ?>" <?= (string) $old['equipo'] === (string) $t['id'] ? 'selected' : '' ?>>
-                                <?= $e($t['codigo'] . ' · ' . $t['nombre']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <p class="field-error" id="e-equipo" <?= isset($errores['equipo']) ? '' : 'hidden' ?>>
-                        <?= $e($errores['equipo'] ?? 'Elige el equipo que presenta la falla.') ?>
-                    </p>
-                </div>
-
-                <div class="field">
-                    <label for="r-problema">¿Qué está pasando?</label>
-                    <textarea id="r-problema" name="problema" rows="4" required minlength="15" maxlength="2000"
-                              aria-describedby="h-problema e-problema"
-                              <?= isset($errores['problema']) ? 'aria-invalid="true"' : '' ?>
-                              placeholder="Ej.: la pantalla se apaga sola después de 10 minutos de uso."><?= $e($old['problema']) ?></textarea>
-                    <p class="field-help" id="h-problema">Describe qué ocurre, desde cuándo y qué estabas haciendo.</p>
-                    <p class="field-error" id="e-problema" <?= isset($errores['problema']) ? '' : 'hidden' ?>>
-                        <?= $e($errores['problema'] ?? 'Cuéntanos qué ocurre (al menos 15 caracteres).') ?>
-                    </p>
-                </div>
-
-                <fieldset class="field">
-                    <legend>¿Puedes seguir usándolo?</legend>
-                    <div class="radios">
-                        <label class="radio"><input type="radio" name="uso" value="con_fallas" <?= $old['uso'] !== 'inoperativo' ? 'checked' : '' ?>> Sí, con limitaciones</label>
-                        <label class="radio"><input type="radio" name="uso" value="inoperativo" <?= $old['uso'] === 'inoperativo' ? 'checked' : '' ?>> No, no funciona</label>
-                    </div>
-                    <?php if (isset($errores['uso'])): ?>
-                        <p class="field-error"><?= $e($errores['uso']) ?></p>
-                    <?php endif; ?>
-                </fieldset>
-
-                <div class="report-actions">
-                    <button class="btn btn-primary" type="submit" id="btn-reportar">Enviar reporte</button>
-                    <button class="btn btn-text" type="reset">Limpiar</button>
-                </div>
-            </form>
+            <?php require APP_PATH . '/views/partials/reporte_falla.php'; ?>
         <?php endif; ?>
     </section>
 
@@ -256,7 +222,7 @@ $avisos = trim(ob_get_clean());
         <p class="section-note">Entregas, movimientos y mantenimientos de tus equipos.</p>
 
         <?php if (!$historial): ?>
-            <p class="report-empty">Aún no hay movimientos registrados para tus equipos.</p>
+            <p class="report-empty">Sin movimientos.</p>
         <?php else: ?>
             <ol class="timeline">
                 <?php foreach ($historial as $h): ?>

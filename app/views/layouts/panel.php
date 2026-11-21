@@ -23,7 +23,7 @@ $scripts ??= [];
         <link rel="stylesheet" href="<?= View::asset('css/' . $css) ?>">
     <?php endforeach; ?>
 </head>
-<body class="shell">
+<body class="shell<?= in_array(Auth::rol(), MantenimientoController::GESTIONAR, true) ? ' shell--campana' : '' ?>">
     <?php require APP_PATH . '/views/partials/iconos.php'; ?>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
@@ -34,9 +34,10 @@ $scripts ??= [];
             <span class="sr-only">Menú</span>
         </button>
         <a class="topbar-brand" href="<?= View::url('/panel') ?>">
-            <img src="<?= View::e(App::config('app.escudo')) ?>" alt="" width="36" height="36">
+            <img src="<?= View::asset(App::config('app.escudo')) ?>" alt="" width="36" height="36">
             <span>Inventario Tecnológico</span>
         </a>
+        <?php require APP_PATH . '/views/partials/campana.php'; ?>
     </header>
 
     <?php require APP_PATH . '/views/partials/sidebar.php'; ?>
@@ -52,6 +53,7 @@ $scripts ??= [];
     </div>
 
     <script src="<?= View::asset('js/app.js') ?>"></script>
+    <script src="<?= View::asset('js/cargar-mas.js') ?>" defer></script>
     <?php foreach ($scripts as $js): ?>
         <script src="<?= View::asset('js/' . $js) ?>"></script>
     <?php endforeach; ?>

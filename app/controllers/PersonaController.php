@@ -32,15 +32,35 @@ final class PersonaController extends CatalogoController
             'ruta'        => '/personas',
             'entidad'     => 'personas',
             'titulo'      => 'Personas',
-            'descripcion' => 'Docentes, personal administrativo y técnico a quienes se entregan equipos.',
+            'descripcion' => 'Docentes, administrativos y técnicos que reciben equipos.',
             'singular'    => 'persona',
             'nuevo'       => 'Nueva persona',
             'buscar'      => 'Buscar por nombre, cédula o área',
             'vacio'       => 'Todavía no hay personas registradas.',
-            'aviso_desactivar' => 'Ya no se le podrán entregar equipos y, si tiene cuenta de usuario, '
-                                . 'no podrá iniciar sesión. Su historial se conserva.',
+            'aviso_desactivar' => 'No podrá recibir equipos ni iniciar sesión. Su historial se conserva.',
             'columnas'    => $columnas,
+            'enlace'      => '/personas/{id}',
         ];
+    }
+
+    /** GET /personas/{id} — ficha con los equipos a cargo y el historial de entregas. */
+    public function ver(int $id): void
+    {
+        $persona = (new Persona())->ficha($id) ?? $this->notFound();
+        $asignaciones = (new Asignacion())->dePersona($id);
+        $puedeGestionar = in_array(Auth::rol(), $this->rolesEditar(), true);
+
+        $this->view('personas/ver', [
+            'titulo'         => $persona['nombre'],
+            'p'              => $persona,
+            'volver'         => Navegacion::ficha("la ficha de {$persona['nombre']}", '/personas'),
+            'abiertas'       => array_values(array_filter($asignaciones, fn ($a) => $a['fecha_devolucion'] === null)),
+            'devueltas'      => array_values(array_filter($asignaciones, fn ($a) => $a['fecha_devolucion'] !== null)),
+            'puedeGestionar' => $puedeGestionar,
+            'verCuenta'      => Auth::rol() === 'administrador',
+            'verActas'       => in_array(Auth::rol(), AsignacionController::VER, true),
+            'estilos'        => ['equipos.css', 'asignaciones.css'],
+        ], 'panel');
     }
 
     protected function nombreDe(array $fila): string
@@ -55,13 +75,13 @@ final class PersonaController extends CatalogoController
         return [
             ['nombre' => 'identificacion', 'etiqueta' => 'Cédula', 'tipo' => 'text', 'requerido' => true,
              'max' => 10, 'formato' => 'cedula', 'inputmode' => 'numeric',
-             'ayuda' => '10 dígitos, sin guion.'],
+             'placeholder' => '1712345678'],
             ['nombre' => 'nombres', 'etiqueta' => 'Nombres', 'tipo' => 'text', 'requerido' => true,
              'min' => 2, 'max' => 150, 'autocomplete' => 'off'],
             ['nombre' => 'apellidos', 'etiqueta' => 'Apellidos', 'tipo' => 'text', 'requerido' => true,
              'min' => 2, 'max' => 150],
             ['nombre' => 'cargo', 'etiqueta' => 'Cargo', 'tipo' => 'text', 'max' => 120,
-             'ayuda' => 'Por ejemplo: Docente, Coordinador de carrera, Técnico de soporte.'],
+             'placeholder' => 'Docente'],
             ['nombre' => 'area_id', 'etiqueta' => 'Área', 'tipo' => 'select', 'entero' => true,
              'opciones' => (new Area())->opciones($actual ? ((int) $actual['area_id'] ?: null) : null),
              'vacia' => 'Sin área'],
@@ -85,11 +105,11 @@ final class PersonaController extends CatalogoController
     {
         if (!$activar) {
             if ($id === Auth::user()['persona_id']) {
-                return 'No puedes desactivar tu propia ficha: perderías el acceso al sistema.';
+                return 'No puedes desactivar tu propia ficha.';
             }
             if ((new Persona())->esUltimoAdministrador($id)) {
-                return "No se puede desactivar a «{$this->nombreDe($fila)}» porque tiene la única cuenta "
-                     . 'de administrador activa. Primero da el rol de administrador a otra cuenta.';
+                return "«{$this->nombreDe($fila)}» tiene la única cuenta de administrador activa: "
+                     . 'primero da ese rol a otra cuenta.';
             }
             if ($dependencias = $this->modelo()->dependencias($id)) {
                 return "No se puede desactivar a «{$this->nombreDe($fila)}» porque tiene "
